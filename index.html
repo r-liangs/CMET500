@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CMET Quiz</title>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#FAF6ED;--surface:#F4EFE3;--surface2:#EDE6D6;--border:#D6C9AF;
+    --accent:#8B7355;--accent-lt:rgba(139,115,85,0.11);
+    --correct:#4A6741;--correct-lt:rgba(74,103,65,0.10);
+    --wrong:#9B3A2A;--wrong-lt:rgba(155,58,42,0.09);
+    --flag:#B8741A;--flag-lt:rgba(184,116,26,0.11);
+    --text:#2C2416;--text-mid:#5C4F3A;--text-muted:#9A8A72;
+    --radius:10px;--shadow:0 2px 14px rgba(44,36,22,0.07);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'Lora',serif;min-height:100vh;padding:36px 16px 100px;background-image:radial-gradient(ellipse at 15% 8%,rgba(139,115,85,0.055) 0%,transparent 55%),radial-gradient(ellipse at 85% 92%,rgba(139,115,85,0.055) 0%,transparent 55%);}
+  header{text-align:center;margin-bottom:38px;}
+  .eyebrow{font-style:italic;font-size:13px;color:var(--accent);letter-spacing:1px;margin-bottom:10px;opacity:0.85;}
+  header h1{font-weight:700;font-size:clamp(22px,5vw,32px);color:var(--text);}
+  header p{font-style:italic;color:var(--text-muted);font-size:14px;margin-top:7px;}
+  .header-rule{width:52px;height:2px;background:var(--accent);margin:16px auto 0;border-radius:99px;opacity:0.45;}
+
+  .answer-mode-bar{max-width:740px;margin:0 auto 22px;display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 18px;box-shadow:var(--shadow);}
+  .am-label{font-size:11px;font-weight:600;color:var(--text-muted);letter-spacing:1.5px;text-transform:uppercase;white-space:nowrap;}
+  .toggle-track{position:relative;width:52px;height:28px;background:var(--surface2);border:1px solid var(--border);border-radius:99px;cursor:pointer;flex-shrink:0;transition:background 0.25s,border-color 0.25s;}
+  .toggle-track.on{background:var(--accent);border-color:var(--accent);}
+  .toggle-thumb{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#FAF6ED;box-shadow:0 1px 4px rgba(44,36,22,0.18);transition:transform 0.25s cubic-bezier(.4,0,.2,1);}
+  .toggle-track.on .toggle-thumb{transform:translateX(24px);}
+  .am-desc{font-style:italic;font-size:13px;color:var(--text-mid);}
+  .am-desc strong{font-style:normal;color:var(--accent);}
+
+  .mode-bar{max-width:740px;margin:0 auto 22px;display:flex;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:4px;gap:4px;box-shadow:var(--shadow);}
+  .mode-btn{flex:1;padding:9px 6px;border:none;border-radius:9px;font-family:'Lora',serif;font-size:13px;cursor:pointer;background:transparent;color:var(--text-muted);transition:background 0.18s,color 0.18s,box-shadow 0.18s;}
+  .mode-btn.active{background:var(--bg);color:var(--accent);font-weight:600;box-shadow:0 1px 5px rgba(44,36,22,0.11);border:1px solid var(--border);}
+
+  .filter-row{max-width:740px;margin:0 auto 18px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+  .filter-lbl{font-style:italic;font-size:12px;color:var(--text-muted);}
+  select{background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:6px 10px;font-family:'Lora',serif;font-size:13px;cursor:pointer;}
+  .mode-badge{margin-left:auto;font-style:italic;font-size:12px;color:var(--text-muted);}
+
+  .progress-wrap{position:sticky;top:0;z-index:100;max-width:100%;margin:0 auto 20px;padding:12px 16px;background:rgba(250,246,237,0.88);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);border-radius:0 0 14px 14px;transition:box-shadow 0.25s;}
+  .progress-wrap.scrolled{box-shadow:0 4px 16px rgba(44,36,22,0.12);}
+  .progress-inner{max-width:740px;margin:0 auto;}
+  .progress-meta{display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted);margin-bottom:8px;}
+  .progress-bar-outer{height:4px;background:var(--surface2);border-radius:99px;overflow:hidden;border:1px solid var(--border);}
+  .progress-bar-inner{height:100%;background:var(--accent);border-radius:99px;transition:width 0.45s cubic-bezier(.4,0,.2,1);}
+
+  .stats-row{display:flex;gap:10px;max-width:740px;margin:0 auto 22px;}
+  .stat-box{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:13px 10px;text-align:center;box-shadow:var(--shadow);transition:transform 0.15s;}
+  .stat-box:hover{transform:translateY(-1px);}
+  .stat-box .val{font-weight:700;font-size:28px;line-height:1;}
+  .stat-box .lbl{font-style:italic;font-size:11px;color:var(--text-muted);margin-top:5px;}
+  .stat-box.correct .val{color:var(--correct);}
+  .stat-box.wrong .val{color:var(--wrong);}
+  .stat-box.flagged .val{color:var(--flag);}
+  .stat-box.remain .val{color:var(--accent);}
+  @keyframes numPop{0%{transform:scale(1)}45%{transform:scale(1.28)}100%{transform:scale(1)}}
+  .val.pop{animation:numPop 0.28s cubic-bezier(.3,1.4,.6,1) forwards;}
+
+  .controls{max-width:740px;margin:0 auto 28px;display:flex;gap:10px;flex-wrap:wrap;}
+  .btn{font-family:'Lora',serif;font-size:13px;font-weight:600;padding:9px 20px;border-radius:8px;border:none;cursor:pointer;transition:opacity 0.15s,transform 0.12s;}
+  .btn:active{transform:scale(0.96);}
+  .btn-primary{background:var(--accent);color:#FAF6ED;}
+  .btn-ghost{background:var(--surface);color:var(--text-mid);border:1px solid var(--border);}
+  .btn-ghost:hover{border-color:var(--accent);color:var(--accent);}
+
+  .card{max-width:740px;margin:0 auto 18px;background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;box-shadow:var(--shadow);transition:border-color 0.25s,box-shadow 0.25s;animation:cardIn 0.3s cubic-bezier(.2,.8,.4,1) both;}
+  .card.flagged-card{border-color:var(--flag);box-shadow:0 2px 14px rgba(184,116,26,0.1);}
+  @keyframes cardIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+
+  .card-header{display:flex;align-items:flex-start;gap:12px;padding:16px 18px;border-bottom:1px solid var(--border);background:var(--surface2);}
+  .q-num{font-style:italic;font-size:11px;font-weight:500;color:var(--accent);background:var(--accent-lt);border:1px solid rgba(139,115,85,0.22);border-radius:6px;padding:3px 9px;white-space:nowrap;margin-top:2px;flex-shrink:0;}
+  .q-text{font-weight:700;font-size:15px;line-height:1.6;flex:1;}
+  .flag-btn{background:none;border:none;cursor:pointer;font-size:17px;padding:3px 5px;border-radius:6px;flex-shrink:0;opacity:0.28;margin-top:1px;line-height:1;transition:opacity 0.18s,background 0.18s,transform 0.12s;}
+  .flag-btn:hover{background:var(--flag-lt);opacity:0.85;}
+  .flag-btn.flagged{opacity:1;}
+  .flag-btn:active{transform:scale(0.80);}
+
+  .options{padding:14px 18px;display:flex;flex-direction:column;gap:8px;}
+  .opt{display:flex;align-items:flex-start;gap:13px;padding:12px 15px;border:1px solid var(--border);border-radius:9px;cursor:pointer;background:var(--bg);text-align:left;color:var(--text);font-family:'Lora',serif;font-weight:400;font-size:14px;line-height:1.55;width:100%;transition:background 0.18s ease,border-color 0.18s ease,transform 0.15s cubic-bezier(.2,.8,.4,1);}
+  .opt:hover:not(:disabled):not(.lam-selected){background:var(--accent-lt);border-color:var(--accent);transform:translateX(3px);}
+  .opt-letter{font-style:italic;font-size:12px;font-weight:600;color:var(--text-muted);background:var(--surface2);border-radius:5px;width:26px;height:26px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;transition:background 0.2s,color 0.2s;}
+
+  .opt.lam-selected{background:var(--accent-lt);border-color:var(--accent);transform:translateX(0) !important;}
+  .opt.lam-selected .opt-letter{background:var(--accent);color:#FAF6ED;}
+
+  .opt.correct-ans{background:var(--correct-lt);border-color:var(--correct);transform:translateX(0) !important;animation:correctPulse 0.4s cubic-bezier(.2,.8,.4,1) forwards;}
+  @keyframes correctPulse{0%{box-shadow:0 0 0 0 rgba(74,103,65,0);transform:translateX(3px)}40%{box-shadow:0 0 0 5px rgba(74,103,65,0.15)}100%{box-shadow:0 0 0 0 rgba(74,103,65,0);transform:translateX(0)}}
+  .opt.correct-ans .opt-letter{background:var(--correct);color:#FAF6ED;animation:badgePop 0.3s 0.05s cubic-bezier(.3,1.5,.6,1) both;}
+  .opt.wrong-ans{background:var(--wrong-lt);border-color:var(--wrong);animation:wrongShake 0.38s cubic-bezier(.36,.07,.19,.97) both;}
+  @keyframes wrongShake{0%,100%{transform:translateX(0)}18%{transform:translateX(-5px)}36%{transform:translateX(4px)}54%{transform:translateX(-3px)}72%{transform:translateX(2px)}}
+  .opt.wrong-ans .opt-letter{background:var(--wrong);color:#FAF6ED;animation:badgePop 0.3s 0.05s cubic-bezier(.3,1.5,.6,1) both;}
+  .opt.revealed-correct{background:rgba(74,103,65,0.06);border-color:rgba(74,103,65,0.42);animation:revealSlide 0.32s 0.15s cubic-bezier(.2,.8,.4,1) both;}
+  @keyframes revealSlide{from{opacity:0.4;transform:translateX(-4px)}to{opacity:1;transform:translateX(0)}}
+  .opt.revealed-correct .opt-letter{background:rgba(74,103,65,0.22);color:var(--correct);}
+  @keyframes badgePop{0%{transform:scale(0.7)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+  .opt:disabled{cursor:default;}
+
+  .feedback{margin:0 18px 14px;padding:10px 15px;border-radius:8px;font-style:italic;font-size:13px;font-weight:500;display:flex;align-items:center;gap:8px;opacity:0;transform:translateY(-4px);transition:opacity 0.22s ease,transform 0.22s ease;}
+  .feedback.show{opacity:1;transform:translateY(0);}
+  .feedback.ok{background:var(--correct-lt);color:var(--correct);border:1px solid rgba(74,103,65,0.28);}
+  .feedback.bad{background:var(--wrong-lt);color:var(--wrong);border:1px solid rgba(155,58,42,0.24);}
+
+  #results{display:none;max-width:740px;margin:0 auto;text-align:center;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:48px 32px;box-shadow:var(--shadow);animation:cardIn 0.35s cubic-bezier(.2,.8,.4,1) both;}
+  #results h2{font-weight:700;font-size:26px;margin-bottom:6px;}
+  .score-big{font-weight:700;font-size:76px;line-height:1;margin:20px 0;animation:numPop 0.5s 0.1s cubic-bezier(.3,1.4,.6,1) both;}
+  .score-big.pass{color:var(--correct);}
+  .score-big.fail{color:var(--wrong);}
+  #results p{font-style:italic;color:var(--text-muted);font-size:14px;}
+
+  .empty-state{max-width:740px;margin:0 auto;text-align:center;padding:60px 24px;color:var(--text-muted);}
+  .empty-state .icon{font-size:42px;margin-bottom:14px;}
+  .empty-state h3{font-weight:700;font-size:19px;color:var(--text-mid);margin-bottom:8px;}
+  .empty-state p{font-style:italic;font-size:14px;}
+
+  @media(max-width:520px){.stats-row{flex-wrap:wrap}.stat-box{min-width:calc(50% - 5px)}.mode-btn{font-size:11.5px;padding:8px 4px}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">CPL Theory · Meteorology (CMET)</div>
+  <h1>CMET Theory Practice Questions</h1>
+  <p>498 questions — deduplicated from all-access bank · instant answer mode</p>
+  <div class="header-rule"></div>
+</header>
+
+<div class="mode-bar">
+  <button class="mode-btn active" onclick="setMode('all')">All</button>
+  <button class="mode-btn" onclick="setMode('shuffle')">Shuffled</button>
+  <button class="mode-btn" onclick="setMode('wrong')">Wrong Only</button>
+  <button class="mode-btn" onclick="setMode('flagged')">🚩 Flagged</button>
+</div>
+
+<div class="filter-row">
+  <span class="filter-lbl">Jump to</span>
+  <select id="jumpSelect" onchange="jumpTo(this.value)"><option value="">— Q# —</option></select>
+  <span class="mode-badge" id="modeLabel">All Questions</span>
+</div>
+
+<div class="progress-wrap" id="progressWrap">
+  <div class="progress-inner">
+    <div class="progress-meta">
+      <span id="progText">0 / 498 selected</span>
+      <span id="progPct">0%</span>
+    </div>
+    <div class="progress-bar-outer"><div class="progress-bar-inner" id="progressBar" style="width:0%"></div></div>
+  </div>
+</div>
+
+<div class="stats-row">
+  <div class="stat-box correct"><div class="val" id="statCorrect">0</div><div class="lbl">Correct</div></div>
+  <div class="stat-box wrong">  <div class="val" id="statWrong">0</div>  <div class="lbl">Wrong</div></div>
+  <div class="stat-box flagged"><div class="val" id="statFlagged">0</div><div class="lbl">Flagged</div></div>
+  <div class="stat-box remain"> <div class="val" id="statRemain">498</div><div class="lbl">Remaining</div></div>
+</div>
+
+<div class="controls">
+  <button class="btn btn-primary" onclick="resetQuiz()">↺ Reset</button>
+  <button class="btn btn-ghost"   onclick="showResults()">📊 Results</button>
+</div>
+
+<div id="quizArea"></div>
+
+<div id="results">
+  <div class="eyebrow" style="margin-bottom:10px">Final Score</div>
+  <h2 id="resTitle"></h2>
+  <div class="score-big" id="resPct"></div>
+  <p id="resDetail"></p>
+  <button class="btn btn-primary" onclick="resetQuiz()" style="margin-top:22px">Try Again</button>
+</div>
+
+<script>
+const RAW = [
+  {q:"A Katabatic wind effect at a coastal airport will strengthen:",opts:["a sea breeze in summer", "a land breeze at dawn", "a sea breeze in winter", "an Anabatic wind in winter"],ans:"b"},
+  {q:"A \"Dust Devil\" in the southern hemisphere rotates:",opts:["Clockwise, because it is a LP system", "Anti-clockwise, because it is a HP system", "Either direction", "With very little rotation, but with severe updrafts"],ans:"c"},
+  {q:"A \"Low Level Jet\" results from:",opts:["Very strong winds in unstable meteorological conditions", "A high level Jet Stream descending to low levels", "Discontinuity in the tropopause", "Stable airflow unable to climb over a mountain"],ans:"d"},
+  {q:"A Cb with thunderstorm has reached the mature stage. Which statement is correct?",opts:["In temperatures lower than -23°C icing is still possible", "If hail occurs, it only occurs in downdrafts", "The freezing level in the whole cloud lies lower than outside the cloud", "Severe turbulence occurs in the cloud, but hardly ever below the cloud"],ans:"a"},
+  {q:"A cold front has just passed through your position on the ground in Australia and the wind has just changed direction from northwest to southwest. At 10,000 feet directly above you, at the same time the front passes through your location, the wind would most probably be blowing from the:",opts:["north-west", "south-west", "north-east", "south-east"],ans:"a"},
+  {q:"A Contour chart for the 500 hPa level would represent an altitude of approximately:",opts:["12,000ft", "14,000ft", "16,000ft", "18,000ft"],ans:"d"},
+  {q:"A flight above small cumulus clouds would usually be:",opts:["generally smooth", "bumpy with occasional severe bumps", "moderalely turbulent", "dependent on what caused the clouds"],ans:"a"},
+  {q:"A Foehn wind occurs on the:",opts:["Windward side of a mountain range and is caused by surface heating", "Leeward side of a mountain range and is caused by significant moisture loss by precipitation from cloud", "Leeward side of a mountain range and is caused by the condensation level being lower on the leeward side than on the windward side", "Windward side of a mountain range and is caused by surface cooling and reverse air flow"],ans:"b"},
+  {q:"A front has just passed through a station in the Southern Hemisphere. The temperature has risen, the pressure is static and the wind has backed from the north to the northwest. The most likely type of front is;",opts:["cold front", "cold occluded front", "slow moving cold front", "warm front"],ans:"d"},
+  {q:"A given mass of air is saturated with water vapour (no condensed water). If temperature increases:",opts:["The amount of water vapour remains constant", "The amount of water vapour decreases", "Relative humidity remains constant", "Relative humidity increases"],ans:"a"},
+  {q:"A large stationary high of 1030hPa is over your airport. It is 0600. What do you expect the air pressure to do during the next 24 hours:",opts:["remain constant", "decrease, increase, decrease and increase again", "increase, decrease, increase and finally decrease", "steadily decrease"],ans:"c"},
+  {q:"A layer in the atmosphere, where the atmospheric pressure increases with increasing height is desribed as:",opts:["such layers don not exist", "positive pressure lapse rate layer", "pressure inversion layer", "negative pressure lapse rate layer"],ans:"a"},
+  {q:"A microburst phenomenon can arise in the:",opts:["Updraught of a cumulonimbus at the growth stage", "Downdraught of a cumulonimbus at the formation stage", "Downdraught of a cumulonimbus at the mature stage", "Updraught of a cumulonimbus at the mature stage"],ans:"c"},
+  {q:"A microburst with its damaging winds at the surface:",opts:["Occurs only in tropical areas", "Has a life time of more than 30 minutes", "Is always associated with thunderstorms", "Has a diameter up to 4 km"],ans:"d"},
+  {q:"A mountain breeze (Katabatic wind) blows:",opts:["Down the slope usually during the night", "Down the slope usually during the day", "Up the slope during the night", "Up the slope during the day"],ans:"a"},
+  {q:"A stationary front is a front in which:",opts:["There is no wind on both sides of the front", "There is no difference in temperature between the two air masses", "There is no horizontal motion perpendicular to the front", "There are never frontal clouds"],ans:"c"},
+  {q:"A stationary observer in the Southern Hemisphere is situated to the east of an advancing depression. The centre of the depression passes from west to east and south of the observer. For this observer the wind:",opts:["Initially backs, then veers", "Initially veers, then backs", "Veers", "Backs"],ans:"d"},
+  {q:"A streamline and isotach analysis is usually used on met charts in the tropics and the equatorial region because:",opts:["winds blow more across the isobars from high to low", "the geostrophic wind scales are more adaptable to streamlines", "of the small pressure gradient forces", "of the lack of pressure information in these regions"],ans:"a"},
+  {q:"A super-cooled droplet is one that:",opts:["Has frozen to become an ice pellet", "Is at an above freezing temperature in below freezing air", "Has a shell of ice with water inside it", "Remains liquid at a below freezing temperature"],ans:"d"},
+  {q:"A TCU is:",opts:["A remnant of a Cb", "A cumulus that is of great vertical extent", "A cumulus that only occurs in association with the ITCZ", "A cumulus with little vertical development"],ans:"b"},
+  {q:"A temperature inversion indicates a state of the atmosphere which is",opts:["Neutrally stable", "Conditionally unstable", "Absolutely unstable", "Absolutely stable"],ans:"d"},
+  {q:"A thunderstorm in temperate latitudes produces on average:",opts:["100 hail stones", "1000 hail stones", "1920 hail stones", "variable amount of hail stones"],ans:"d"},
+  {q:"A tornado is formed:",opts:["By a low pressure system", "By tropical water warmer than 30°C", "By an intense thunderstorm", "By a typhoon"],ans:"c"},
+  {q:"A trough near the surface is an area of:",opts:["Convergence and widespread ascent", "Divergence and widespread ascent", "Divergence and subsidence", "Convergence and subsidence"],ans:"a"},
+  {q:"Absolute instability is said to exist whenever the environmental lapse rate:",opts:["Is less than the saturated adiabatic lapse rate", "Is less than the dry adiabatic lapse rate", "Exceeds the dry adiabatic lapse rate", "Is between the dry and saturated adiabatic lapse rate"],ans:"c"},
+  {q:"Advection fog can be formed when:",opts:["Moist air flows over water that is warmer than the air", "Moist air is cooled during a calm night", "Moist air is lifted by hills or mountains", "Moist air flows over a surface that is colder than the air"],ans:"d"},
+  {q:"Advection is:",opts:["Horizontal motion of air", "The same as convection", "The same as subsidence", "Vertical motion of air"],ans:"a"},
+  {q:"After a clear night cumuliform clouds may form in the morning. Why might the base of these clouds become higher during the day?",opts:["The wind speed is increasing, lifting the cloud", "Because the difference between the temperature and the dew point temperature at the initial condensation level becomes smaller", "Because the stability increases", "Because the surface temperature increases"],ans:"d"},
+  {q:"Air flows into a Trough and is forced to rise, giving rise to thunderstorms. What are these thunderstorms called?",opts:["Convergence thunderstorm", "Frontal thunderstorm", "Convective thunderstorm", "Cold Stream thunderstorm"],ans:"a"},
+  {q:"Altostratus clouds are classified as:",opts:["Convective clouds", "High level clouds", "Medium level clouds", "Low level clouds"],ans:"c"},
+  {q:"An air stream blowing across the Northern teritory into the eastern states in the months of December and January would be:",opts:["warm and dry", "cold and moist", "cold and dry", "warm and wet"],ans:"a"},
+  {q:"An aircraft descends in layered clouds, the freezing level is situated at A060. At what levels is the probability for airframe icing the highest?",opts:["Between FL120 and FL180", "At FL140", "Between FL120 and A060", "Between FL060 and FL020"],ans:"c"},
+  {q:"An aircraft flying in the Southern Hemisphere at 2000ft, has to turn to the right in order to allow for drift. In which direction, relative to the track of the aircraft, is the centre of low pressure?",opts:["To the left", "Behind", "In front", "To the right"],ans:"c"},
+  {q:"An inland aerodrome is under the influence of a ridge of high pressure and the relative humidity is nearing 100% . The type of fog likely to form is:",opts:["Advection Fog", "Radiation Fog", "Steaming Fog", "Ground Fog"],ans:"b"},
+  {q:"An inversion is a layer of air which is:",opts:["Absolutely unstable", "Conditionally stable", "Conditionally unstable", "Absolutely stable"],ans:"d"},
+  {q:"An Isotach analysis is used for determining:",opts:["wind speed", "wind direction", "wind shear", "minimum wind strength"],ans:"a"},
+  {q:"An isothermal layer is a layer of air in which the temperature:",opts:["Remains constant with height", "Decreases with height at a constant rate", "Increases with height at a constant rate", "Commonly increases or decreases at irregular intervals"],ans:"a"},
+  {q:"An observer at an inland station in South Australia notes that small clouds at 2,000' AGL are moving towards the east. The wind direction at the surface is likely to be:",opts:["towards ENE", "from ENE", "towards ESE", "from ESE"],ans:"c"},
+  {q:"An observer in the southern hemisphere observes cumulus clouds at 3000ft moving in a westerly direction. Where is the centre of the low pressure system in relation to the observer?",opts:["North", "West", "East", "South"],ans:"a"},
+  {q:"An occluded front is a:",opts:["Poorly developed cold front", "Combination of a cold and a warm front", "Fast moving cold front overtaking a slow moving cold front", "Combination of stationary, cold and warm fronts"],ans:"b"},
+  {q:"Areas of sinking air are generally cloudless because as air sinks it:",opts:["Loses water vapour", "Is heated by expansion", "Is heated by compression", "Reaches warmer layers"],ans:"c"},
+  {q:"As a result of diurnal variation in temperature and/or wind, radiation fog is lifted and a cloud cover is formed. Which statement is true?",opts:["Layers of altocumulus will develop caused by increasing wind speed", "Stratocumulus will develop caused by insolation", "Low stratus will develop caused by increasing wind speed", "Low stratus will develop caused by radiation in combination with low geostrophic wind speed"],ans:"c"},
+  {q:"As the morning progresses, radiation fog may lift and a cloud cover forms. Which statement is true?",opts:["Low St or Sc will develop caused by increasing wind speed", "Sc will develop caused by insolation", "Layers of Ac will develop caused by increasing wind speed", "Low St will develop caused by radiation in combination with low geostrophic wind speed"],ans:"a"},
+  {q:"At a flat inland airport, after sunrise and as the day warms up, surface winds tend to:",opts:["increase in speed and veer in direction", "decrease in speed and back in direction", "decrease in speed and veer in direction", "increase in speed and back in direction"],ans:"d"},
+  {q:"At what altitudes will upper air inversions typically occur in mid-latitude areas?",opts:["1000ft - 3000ft", "10,000ft - 18,000ft", "4000ft - 6000ft", "Above 20,000ft"],ans:"c"},
+  {q:"At what height is the maximum wind speed found in a low-level jetstream?",opts:["100ft", "2000ft", "500ft", "1000ft"],ans:"d"},
+  {q:"At what time of day, or night, is radiation fog most likely to occur?",opts:["At sunset", "Shortly after midnight", "Shortly after sunrise", "Late evening"],ans:"c"},
+  {q:"At what time of the day is the land breeze most likely to blow in Australia?",opts:["Mid to late afternoons", "Mid mornings", "Late evenings till dawn", "After sunrise till late afternoon"],ans:"c"},
+  {q:"At what time of the day is the sea breeze most likely to blow in Australia?",opts:["Evenings after 2000LMT", "Mid to late afternoons", "Mid mornings", "After sunrise till noon"],ans:"b"},
+  {q:"At which latitudes are Tropical Revolving Storms normally formed?",opts:["At any latitude north of the Tropic of Capricorn", "15°N to 15°S", "5°N to 5°S", "5° to 15° North or South latitude"],ans:"d"},
+  {q:"Atmospheric soundings give the following temperature profile: 3000 ft +15°C, 6000 ft +8°C, 10000 ft +1°C, 14000 ft -6°C, 18000 ft -14°C, 24000 ft -26°C. At which of the following levels is the risk for airframe icing, in cloud, most likely the greatest?",opts:["FL240", "FL150", "FL180", "A090"],ans:"b"},
+  {q:"By volume, what percentage of the air in the lower troposphere consists of water vapour?",opts:["12-15%", "24-30%", "1-5%", "5-10%"],ans:"c"},
+  {q:"By volume, which of the following elements makes up the largest part of the atmosphere?",opts:["Water Vapour", "Oxygen", "Carbon Dioxide", "Nitrogen"],ans:"d"},
+  {q:"Cloud does not extend above the tropopause to any marked degree because:",opts:["the tropopause is too high for coalesence to be effective", "cold air in the stratosphere sinks and dampens uplift", "environment temperatures are colder than temperature in upper levels of cloud", "the change of environmental lapse rate limits free convection"],ans:"d"},
+  {q:"Cloud will disperse:",opts:["above the level of free convection", "because of warming of the atmosphere", "when no convection currents are present", "with a decreases in solar heating of the earth's surface"],ans:"b"},
+  {q:"Clouds will consist mainly of supercooled water droplets when the temperature is:",opts:["Between -30°C and -40°C", "Below -40°C", "Between 0°C and -15°C", "Between -5°C and -30°C"],ans:"c"},
+  {q:"Clouds, classified as being low level are considered to have bases from",opts:["100ft to 200ft", "The surface to 6500ft", "500ft to 1000ft", "1000ft to 2000ft"],ans:"b"},
+  {q:"Cold stream thunderstorms form because of the:",opts:["convergence when warm air is encountered", "instability in the air mass", "extra moisture at lower levels over the ocean", "forced uplift of the cold air under warm"],ans:"b"},
+  {q:"Conditions favourable to the formation of thunderstorms exist when the atmosphere is:",opts:["Turbulent", "Unstable all the way up to the tropopause", "Conditionally unstable for a great vertical distance", "Conditionally unstable up to the cloud base"],ans:"c"},
+  {q:"Consider a parcel of air being forced upwards in the atmosphere. The lapse rate of the surrounding air is less than the saturated adiabatic lapse rate. After the initial force is no longer effective, the parcel of air:",opts:["Will tend to remain at the new altitude", "Will tend to ascend further", "Will become conditionally unstable", "Will tend to descend to its original altitude"],ans:"d"},
+  {q:"Considering Melbourne in July, the weather is predominantly influenced by the zone of:",opts:["Low pressure areas arising in temperate latitudes, bringing an almost continuous succession of fronts resulting in strong winds, low cloud and rain", "Subtropical high pressure, with the occasional passage of fronts originating in the adjacent zone of low pressure systems", "Antarctic high pressure due to the absence of any protective land mass between south Australia and Antarctica", "Equatorial low pressure due to the proximity of the intertropical convergence zone over Central Australia"],ans:"b"},
+  {q:"Convective activity over land in mid-latitudes is usually greatest in",opts:["Summer in the afternoon", "Winter during the night and early morning", "Winter in the afternoon", "Summer during the early morning"],ans:"a"},
+  {q:"Convective clouds are formed:",opts:["In an unstable air mass", "In summer during the day only", "In a stable layer of air", "In mid-latitudes only"],ans:"a"},
+  {q:"Convective weather phenomena aids in the occurrence of:",opts:["Thunderstorms, hail, tornadoes, wind gusts, heavy showers, lightning strikes", "Heavy showers, lightning strikes, hail, mist, squalls, light rain over a large area", "Hail, lightning strikes, wind lulls, squalls, Altostratus, low level wind maximum", "Thunderstorms, tornadoes, hail, haze, wind gusts, advection fog"],ans:"a"},
+  {q:"Convergence thunderstorms are most likely to occur in a:",opts:["trough of low pressure", "ridge of high pressure", "col", "sub tropical high"],ans:"a"},
+  {q:"Dew point is defined as:",opts:["The temperature to which moist air must be cooled to become saturated at a given pressure", "The lowest temperature at which evaporation will occur for a given pressure", "The temperature below which the change of state in a given volume of air will result in the absorption of latent heat", "The lowest temperature to which air must be cooled in order to reduce the relative humidity"],ans:"a"},
+  {q:"Dew Point temperature is:",opts:["The temperature of the wet bulb thermometer", "The temperature difference between the wet and dry bulb thermometers", "The temperature obtained from psychometric tables, by entering the dry and wet bulb temperatures", "The temperature to which a sample of air must be cooled at constant pressure, in order that it will become saturated"],ans:"d"},
+  {q:"Drizzle may be expected from all of the clouds named in the group:",opts:["St, Cu", "As, St", "Ns, As", "St, Sc"],ans:"d"},
+  {q:"During a cross-country flight at A050, you fly through or below the following sequence of clouds: Nimbostratus, Altostratus, Cirrostratus, Cirrus. Which of the following are you most likely to encounter?",opts:["A strong downdraught", "Decreasing temperatures", "Strong, gusty winds", "Decreasing air pressure"],ans:"b"},
+  {q:"During periods of undisturbed radiation weather, overland, the:",opts:["Surface wind speed tends to be highest at night", "Angle between isobars and surface wind direction tends to be greatest in the mid afternoon", "Wind tends to back from early morning until early afternoon", "Surface wind speed tends to be highest during the mid afternoon"],ans:"c"},
+  {q:"During the late afternoon an air temperature of +12°C and a dew point of +5°C were measured. What temperature change must at least occur during the night in order to begin to induce mist?",opts:["It must decrease by 8°C", "It must decrease by 5°C", "It must decrease to +5°C", "The required temperature decreases is dependent upon the Relative Humidity of the air mass"],ans:"c"},
+  {q:"During which stage of a thunderstorm is low-level windshear a great risk?",opts:["Cumulus stage", "Mature stage", "Dissipating stage", "All the stages have low-level windshear"],ans:"b"},
+  {q:"Dust storms occur in central Australia when:",opts:["The air is stable and the winds are strong", "The air is unstable and with Cbs giving heavy showers and strong winds", "The air is warm, dry and unstable, and the winds are strong", "A cold front moves rapidly across the continent"],ans:"c"},
+  {q:"Fair weather cumulus often is an indication of:",opts:["Generally smooth flying conditions below the cloud level", "A high risk of thunderstorms later that afternoon", "Turbulence at and below the cloud level", "Poor visibility at surface"],ans:"c"},
+  {q:"Fair weather cumulus with a base of 4,000ft and with tops to 6,000ft do not usually produce heavy precipitation because:",opts:["the cloud is not of sufficient vertical extent to produce water droplets of precipitation size", "there is no orographic uplift involved", "the hot temperatures during the day evaporate the water droplets before they reach the around", "there are no down drafts only up drafts in this type of cloud"],ans:"a"},
+  {q:"Flying in clear air with high relative humidity at a temperature of -12°C, the type of icing most likely to be experienced is:",opts:["rime", "clear", "frost", "carburetor"],ans:"d"},
+  {q:"Flying through rain when the air temperature is below freezing may result in:",opts:["heavy hoar frost", "moderate to heavy rime ice", "moderate to heavy clear ice", "no ice as the water will run off the wings"],ans:"c"},
+  {q:"Fog at a coastal airport has persisted for most of the day. The wind speed has reached 30 knots at times. The fog type would be:",opts:["radiation", "stream", "valley", "advection"],ans:"d"},
+  {q:"Fog is the most frequent reason for poor visibility at airports, and would cause the aerodrome visibility to be:",opts:["less than 1000m", "less than 1000ft", "less than 500m", "less than 1500m"],ans:"a"},
+  {q:"For an area in the mid-latitudes on a weather map,when isobars are close together the wind is most likely to be:",opts:["Blowing perpendicular to the isobars", "Strong", "Light", "Changing direction rapidly"],ans:"b"},
+  {q:"From which direction do the trade winds blow, in the Southern Hemisphere?",opts:["SE", "N", "NE", "SW"],ans:"a"},
+  {q:"From which measurement of the atmosphere can stability be determined?",opts:["Atmospheric pressure", "The environmental lapse rate", "The dry adiabatic lapse rate", "The saturated adiabatic lapse rate"],ans:"b"},
+  {q:"Frontal fog is most likely to occur:",opts:["In advance of a warm front", "In advance of a cold front", "Behind a cold front", "Behind a warm front"],ans:"a"},
+  {q:"Frontal fog will most likely dissipate with:",opts:["The passage of a warm front", "A decrease in wind speed", "Backing of the wind", "Decreasing intensity of precipitation"],ans:"a"},
+  {q:"Frontal thunderstorms are most likely to occur in a:",opts:["slow moving warm front", "stationary front", "cold front", "fast moving warm front"],ans:"c"},
+  {q:"Geostrophic wind is the wind when isobars are:",opts:["Curved lines and surface friction is involved", "Straight lines and no surface friction is involved", "Straight lines and surface friction is involved", "Curved lines and no surface friction is involved"],ans:"b"},
+  {q:"Good visibility is more likely to be associated with a:",opts:["high pressure system", "ridge", "cold stream", "warm stream"],ans:"c"},
+  {q:"Heavy precipitation is more likely to occur if:",opts:["the cloud isassociated with orographic uplift", "part of the cloud contains ice crystals", "the cloud is of a cumuliform nature", "most of the cloud is stratiform cloud"],ans:"a"},
+  {q:"How are high level condensation trails formed that are to be found occasionally behind jet aircraft?",opts:["Only through unburnt fuel in the exhaust gases", "In conditions of low humidity, through the particles of soot contained in the exhaust gases", "Through water vapour released during fuel combustion", "Through a decrease in pressure, and the associated adiabatic drop in temperature at the wing tips while flying through relatively warm but humid air"],ans:"c"},
+  {q:"How are the air masses distributed in a cold occlusion?",opts:["The coldest air mass behind and the less cold air in front of the occlusion; the warm air mass is above ground level", "The coldest air in front of and the less cold air is behind the occlusion; the warm air mass is above ground level", "The coldest air behind and the warm air in front of the occlusion; the less cold air mass is above ground level", "The coldest air in front of and the warm air behind the occlusion; the less cold air is above ground level"],ans:"a"},
+  {q:"How are upper air inversions formed?",opts:["High level clouds will absorb heat to form the inversion", "Sinking air in a high pressure system warms adiabatically to form the inversion", "Surface warming through terrestrial radiation", "Surface cooling through terrestrial radiation"],ans:"b"},
+  {q:"How can surface inversions be identified?",opts:["Turbulence at the inversion surface when descending or climbing through it", "Trapped smoke and other wastes that reduce visibility within the inversion", "Calm condition at ground level with possibly stronger winds at a higher level", "All of the other choices are correct"],ans:"d"},
+  {q:"How do air masses move at a warm front?",opts:["Warm air undercuts a cold air mass", "Cold air overrides a warm air mass", "Cold air undercuts a warm air mass", "Warm air overrides a cold air mass"],ans:"d"},
+  {q:"How does atmospheric stability affect visibility?",opts:["Unstable conditions produce poor visibility when compared to stable conditions", "Stable conditions produce poor visibility when compared to unstable conditions", "Both stable and unstable conditions produce good visibility", "Both stable and unstable conditions produce poor visibility"],ans:"b"},
+  {q:"How does cloud cover affect temperature?",opts:["Cloud cover by night reduces long wave radiations lowering temperature", "Cloud cover by day reduces insolation, lowering temperature", "Cloud cover by day will trap insolation increasing temperatures", "Cloud cover by night will trap heat lowering temperatures"],ans:"b"},
+  {q:"How does relative humidity and the dew point in an unsaturated air mass change with varying temperature?",opts:["When temperature decreases, the relative humidity decreases, and the dew point increases", "When temperature decreases, the relative humidity and the dew point remain constant", "When temperature increases, the relative humidity increases, and the dew point decreases", "When temperature increases, the relative humidity decreases, and the dew point remains constant"],ans:"d"},
+  {q:"How far inland is it likely for the usual effects of the sea breeze to be felt?",opts:["Up to 15 miles", "Up to 10 miles", "Up to 30 miles", "Up to 5 miles"],ans:"c"},
+  {q:"How is a warm and moist air mass from low latitudes classified?",opts:["Polar", "Arctic", "Tropical", "Equatorial"],ans:"d"},
+  {q:"How is dew point measured?",opts:["The wet bulb thermometer temperature is the dew point temperature.", "The difference between the dry and wet bulb thermometers is the dew point.", "The temperature of the dry bulb and wet bulb thermometers are used along with psychrometric tables to calculate the dew point.", "The dry bulb thermometer temperature is the dew point temperature."],ans:"c"},
+  {q:"How is radiation fog dispersed?",opts:["Through heating of the air by the sun", "If dry air enters the area", "Increasing of the wind to lift the fog into low clouds", "All the other choices are correct"],ans:"d"},
+  {q:"How is the accuracy of the altitude reading on an altimeter affected when an aircraft is flying towards a low pressure system with a constant subscale setting?",opts:["The altimeter will under read", "The altimeter will indicate the correct altitude", "The altimeter will over read", "None of the choices are correct"],ans:"c"},
+  {q:"How is the accuracy of the altitude reading on an altimeter affected when an aircraft is flying towards a high pressure system with a constant subscale setting?",opts:["The altimeter will indicate the correct altitude", "The altimeter will over read", "The altimeter will under read", "None of the choices are correct"],ans:"c"},
+  {q:"How is the accuracy of the altitude reading on an altimeter affected when an aircraft is flying into a cold air mass with a constant subscale setting?",opts:["The altimeter will over read", "The altimeter will under read", "The altimeter will indicate the correct altitude", "None of the choices are correct"],ans:"a"},
+  {q:"How is the accuracy of the altitude reading on an altimeter affected when an aircraft is flying into a warm air mass with a constant subscale setting?",opts:["The altimeter will indicate the correct altitude", "The altimeter will under read", "The altimeter will over read", "None of the choices are correct"],ans:"b"},
+  {q:"How is the relative humidity in a sample of air increased?",opts:["The amount of water vapour is reduced or the temperature is reduced", "The amount of water vapour is increased or the temperature of the air is reduced", "Both the amount of water vapour or air temperature in increased", "The amount of water vapour is increased or the temperature in increased"],ans:"b"},
+  {q:"How long does a typical microburst last?",opts:["About 30 minutes.", "5 to 15 minutes.", "Less than 1 minute.", "1 to 2 hours."],ans:"b"},
+  {q:"How will Advection fog disperse?",opts:["When the wind speed decreases", "When the wind speed increases", "If dry air enters the area", "When the surface temperature falls"],ans:"c"},
+  {q:"How will the SALR vary in a convective cloud?",opts:["The SALR will not vary in the cloud, it will remain constant at 1.5°C/1000ft", "At the base of the cloud the SALR could be as low as 1°C/1000ft and at the top of the cloud the SALR could be as high as 3°C/1000ft", "At the base of the cloud the SALR could be as high as 3°C/1000ft and at the top of the cloud the SALR could be as low as 1°C/1000ft", "It will change from 1.5°C/1000ft at the base of the cloud to be the same as the ELR on the day at the top of the cloud"],ans:"b"},
+  {q:"How will the wind change approaching a coastal airport, over the ocean (southern hemisphere) from 2000ft to ground level during the day?",opts:["It will veer and reduce by one third", "It will back and reduce by one third", "It will back and reduce by two thirds", "It will veer and reduce by two thirds"],ans:"a"},
+  {q:"How will the wind change at an inland airport (southern hemisphere) from day to night?",opts:["It will back and reduce by one third", "It will veer and reduce by one third", "It will back and increase by one third", "It will veer and increase by one third"],ans:"b"},
+  {q:"How, if at all, is the relative humidity of an unsaturated air mass influenced by temperature changes?",opts:["It is not influenced by temperature changes", "It increases with increasing temperature", "It decreases with increasing temperature", "It decreases with decreasing temperature"],ans:"c"},
+  {q:"Complete the statement below. A Hygrometer is displaying the following values: Dry Bulb Temperature: 18°C Wet Bulb Temperature: 17°C This is an indication of...",opts:["High rate of evaporative cooling and high relative humidity", "High rate of evaporative cooling and low relative humidity", "Low rate of evaporative cooling and low relative humidity", "Low rate of evaporative cooling and high relative humidity"],ans:"d"},
+  {q:"Ice accretion on the airframe is likely to be most hazardous at temperatures:",opts:["Below -40°C in Cb", "Between 0°C and -17°C in St", "Between 0°C and -17°C in As", "Between 0°C and -23°C in large Cu"],ans:"d"},
+  {q:"If a thunderstorm (CB) is 10 miles ahead is assessed as still being in the mature phase, what should a pilot of a light aircraft do?",opts:["He should climb above the storm", "He should change heading to circumnavigate the storm", "He should pass the storm by the shortest possible way to minimise exposure time", "He should start a descent in order to pass underneath the storm"],ans:"b"},
+  {q:"If Adelaide reports a wind of 19015KT on the METAR, what wind velocity would you expect to encounter at a height of 2500 feet above the ground?",opts:["22030kt", "22015kt", "16030kt", "19025kt"],ans:"c"},
+  {q:"If an air mass is forced to rise over a mountain range and precipitation occurs from the cloud, the cloud base on the leeward side will be usually be:",opts:["lower than on the windward side", "higher than the windward side", "about the same", "there will be no cloud on the leeward side"],ans:"b"},
+  {q:"If an unstable air mass is forced upward, what type of clouds can be expected?",opts:["Stratiform clouds with little vertical development", "Stratiform clouds with considerable associated turbulence", "Clouds with considerable vertical development and associated turbulence", "Middle level clouds such as Altocumulus"],ans:"c"},
+  {q:"If local QNH is set on the sub-scale of the altimeter, it will read:",opts:["the approximate elevation of the aerodrome when the aircraft is on the ground at the reference point of the aerodrome", "zero feet when the aircraft is on the ground", "the exact elevation of the aircraft AMSL", "the exact vertical distance between the aircraft and the ground when the aircraft is in cruise"],ans:"a"},
+  {q:"If radiation fog forms on a clear night with light winds, the increase in wind speed from 7kt to 13kt will most likely:",opts:["Change the radiation fog to advection fog", "Have no effect", "Cause the fog to lift and become low stratus", "Disperse the fog immediately"],ans:"c"},
+  {q:"If Sydney reports a wind of 08010KT on the METAR, what wind velocity would you expect to encounter at a height of 3000 feet above the ground?",opts:["05010KT", "08015kt", "05020kt", "11020kt"],ans:"c"},
+  {q:"If the wind direction changes from 320° to 250°, it is said to?",opts:["Veer", "Change up", "Change down", "Back"],ans:"d"},
+  {q:"Imagine an inland airfield during a summer afternoon with sunny days and clear nights and with a runway parallel to the shoreline of a large inland lake 3 nautical miles away from the field. A small aircraft heading for the airfield in the afternoon experiences wind shear during approach and a cross wind component which makes landing difficult. The origin of the wind shear and cross wind is most likely to have arisen from:",opts:["A strong sea breeze blowing more or less perpendicular to the runway", "A subsidence inversion typical for summer anticyclones causing variations in wind speed and direction near the surface", "A radiation inversion due to surface cooling during the clear night", "A strong land breeze blowing more or less perpendicular to the runway"],ans:"a"},
+  {q:"In a large tropical cyclone, the region of strongest winds is usually:",opts:["in the centre", "in the left hand front quadrant at the outside edge of the storm", "within 100 nautical miles of the centre, but not in the eye", "near the forward leading edge of the moving storm"],ans:"c"},
+  {q:"In a low pressure system the convergence at the surface is caused by:",opts:["Frictional forces", "The curvature of the isobars", "The inbalance of the horizontal pressure gradient force and the coriolis force", "Centripetal forces"],ans:"a"},
+  {q:"In a Towering Cumulus cloud you will find:",opts:["Weak vertical motion and a temperature warmer than the outside of the cloud at the same level", "Weak vertical motion and a temperature colder than the outside of the cloud at the same level", "Strong vertical motion and a temperature warmer than the outside of the cloud at the same level", "Strong vertical motion and a temperature colderthan the outside of the cloud at the same level"],ans:"c"},
+  {q:"In a warm occlusion:",opts:["The coldest air is lifted", "The warm front becomes a front aloft", "The warm air is lifted", "The warm front overtakes the cold front"],ans:"c"},
+  {q:"In addition to a stable layer of air over a substantial mountain range, the conditions most favourable to the development of mountain waves are:",opts:["Steep dry adiabatic lapse rate, wind speed increasing and changing direction rapidly with increase in height", "Conditional instability, wind speed constant from a direction parallel to the mountain range", "Significant moisture loss due to precipitation, rapid lowering of the tropopause in the area of the mountain range", "Wind speed excess of 25 kt at the surface and increasing with height, wind direction perpendicular to the general direction of the range"],ans:"d"},
+  {q:"In an unstable layer there are cumuliform clouds. The vertical extent of these clouds depends on the:",opts:["Pressure at different levels", "Wind strength", "Air pressure at the surface", "Thickness of the unstable layer"],ans:"d"},
+  {q:"In Australia, the approach of a tropical cyclone from a northerly direction would be indicated by increasing winds from a certain direction and a certain change in pressure:",opts:["South west with rapidly falling pressure", "North east with rapidly falling pressure", "South west with fluctuating pressure", "North east with fluctuating pressure."],ans:"b"},
+  {q:"In mature CBs the probability of severe icing is greatest in the following temperature range:",opts:["+5°C to 0°C", "-40°C to -60°C", "0°C to -23°C", "-23°C to -40°C"],ans:"c"},
+  {q:"In meteorology, which constituent is considered the most important in the atmosphere's composition?",opts:["Oxygen", "Water vapour", "Nitrogen", "Hydrogen"],ans:"b"},
+  {q:"In mid-latitudes, the tops of Cumulus are often limited by:",opts:["A radiation inversion", "The tropopause", "A layer of unstable air", "A temperature inversion"],ans:"d"},
+  {q:"In mid-latitudes, what surface weather is associated with a stationary high pressure region over land in the winter?",opts:["Thunderstorms", "Snow showers", "Ns with continuous rain", "A tendency for fog and low St"],ans:"d"},
+  {q:"In mid-latitudes, what type of precipitation will have the biggest effect on visibility?",opts:["Drizzle", "Light rain", "Moderate rain", "Showers"],ans:"a"},
+  {q:"In summer, when wind is calm and sky is clear, the minimum temperature over land is reached approximately",opts:["Half an hour before sunrise", "At the moment the sun rises", "Half an hour after sunrise", "One hour before sunrise"],ans:"c"},
+  {q:"In temperate latitudes what weather conditions may be expected over land during the summer in the centre of a stationary high pressure zone?",opts:["Ns", "Calm winds, haze", "Ts, Sh", "Cb, Ts"],ans:"b"},
+  {q:"In the lower levels of the atmosphere when the environmental lapse rate is greater than saturated adiabatic lapse rate but less than dry adiabatic lapse rate, the air mass is described as being:",opts:["Conditionally unstable", "Unstable", "Absolutely unstable", "Stable"],ans:"a"},
+  {q:"In the middle of the eye of a cyclone the wind speed is:",opts:["Lower than 63 knots and the air is descending", "Lower than 63 knots and the air is ascending", "Higher than 63 knots and the air is ascending", "Higher than 63 knots and the air is descending"],ans:"a"},
+  {q:"In Towering Cumulus clouds:",opts:["Weak vertical air motion exists and the temperature in the cloud is higher than in the surrounding air at the same height", "Strong updraughts occur and the temperature in the cloud is higher than in the surrounding air at the same height", "Strong vertical air motion exists and the temperature in the cloud is lower than in the surrounding air at the same height", "Strong updraughts occur and the temperature in the cloud is approximately the same as the surrounding air at the same height"],ans:"b"},
+  {q:"In undulating country, fog often occurs in valleys because:",opts:["of the normal decrease in temperature with increase in height", "saturated air is denser than unsaturated air", "gradient winds cannot reach the valleys to clear the fog", "the coldest air descends down the slopes at night"],ans:"d"},
+  {q:"In what conditions does radiation fog form:",opts:["2 - 8kt", "12-20kt winds", "Calm conditions only", "20-30kt winds"],ans:"a"},
+  {q:"In what direction does the coriolis force act in the southern hemisphere:",opts:["A a right angle to the right of the wind direction", "At a right angle to the left of the wind direction", "At a right angle to the right of the isobars", "At a right angle to the left of the isobars"],ans:"b"},
+  {q:"In what direction does the Pressure Gradient Force act?",opts:["From High to Low at right angles to the isobars", "From Low to High at right angles to the isobars", "From High to Low at right angles to the direction of the wind", "From Low to High at right angles to the direction of the wind"],ans:"a"},
+  {q:"In which atmospheric conditions will a low-level jetstream form?",opts:["Unstable conditions with an upper air inversion", "Conditionally unstable conditions with high relative humidity", "Stable conditions with a strong surface inversion", "Unstable conditions with mountain waves"],ans:"c"},
+  {q:"In which climate region do convective clouds produce the worst icing?",opts:["Tropical regions", "Polar regions", "Areas with cold fronts", "Arctic regions"],ans:"a"},
+  {q:"In which layer is most of the atmospheric humidity concentrated?",opts:["Tropopause", "Troposphere", "Stratosphere", "Stratopause"],ans:"b"},
+  {q:"In which month does the monsoon in Australia start?",opts:["In June", "In December", "In March", "In October"],ans:"b"},
+  {q:"In which of the following changes of state is latent heat absorbed?",opts:["Solid to gas", "Gas to solid", "Gas to liquid", "Liquid to solid"],ans:"a"},
+  {q:"In which of the following situations is an aircraft most susceptible to icing?",opts:["Level flight below a rain-producing cloud when OAT is below zero degrees C", "Flying in heavy drizzle", "Flying in dense cirrus clouds", "Level flight in snowfall below a nimbostratus layer"],ans:"a"},
+  {q:"In which of these temperature bands is ice most likely to form on the aircraft's surface?",opts:["-35°C to -50°C", "-20°C to -35°C", "+10°C to 0°C", "0°C to -10°C"],ans:"d"},
+  {q:"In which season do cold stream storms occur over Australia?",opts:["Winter", "Spring", "Summer", "Any season"],ans:"d"},
+  {q:"In which season does monsoon activity affect areas in Australia?",opts:["Autumn", "Winter", "Spring", "Summer"],ans:"d"},
+  {q:"In which season does the SE Trade blow across Queensland and the Northern Teritory?",opts:["Autumn", "Winter", "Spring", "Summer"],ans:"b"},
+  {q:"In which season does warm air flow from the central parts of Australia affecting the southern regions of the continent?",opts:["Winter", "Spring", "Summer", "Autumn"],ans:"c"},
+  {q:"In which season is icing condition within a convective cloud worst?",opts:["Winter", "Autumn", "Summer", "Spring"],ans:"c"},
+  {q:"In which season is low-level jetstreams most likely?",opts:["Autumn", "Winter", "Summer", "Spring"],ans:"b"},
+  {q:"In which season is the sea breeze most likely to blow?",opts:["Summer", "Winter", "Autumn", "Spring"],ans:"a"},
+  {q:"In which seasons does radiation fog usually occur in Australia ?",opts:["Autumn and Summer", "Summer and Spring", "Winter and Spring", "Autumn and Winter"],ans:"d"},
+  {q:"It is 0600. There is a pressure system to the west of the airport. What do you expect the wind to do during the day:",opts:["back and strengthen", "veer and strengthen", "back and weaken", "veer and weaken"],ans:"a"},
+  {q:"It is correct to say that:",opts:["thunderstorms can occur without cumulonimbus cloud", "all thunderstorms accompany cumulonimbus cloud", "all cumulonimbus cloud give rise to thunderstorms", "cumulonimbus clouds are never associated with thunderstorms"],ans:"b"},
+  {q:"Katabatic wind is:",opts:["A flow of cold air down the slope of a mountain", "A flow of cold air blowing from sea to land", "A flow of warm air up the slope of a hill, caused by surface heating", "A flow of warm air blowing from land to sea"],ans:"a"},
+  {q:"Large super cooled water droplets at temperatures just below freezing will usually cause:",opts:["a mixture of rime and clear ice.", "rime ice only.", "frost.", "clear ice only."],ans:"d"},
+  {q:"Mechanical turbulence is produced:",opts:["by significant differences in vertical speeds of adjacent rising air currents", "near mountains, hills or other obstructions", "by horizontal wind shears within a few hundred feet of the earth's surface", "where a radiation inversion causes much increased gradient wind speed at the top of the inversion"],ans:"b"},
+  {q:"Moderate turbulence was experienced while flying at 4000 ft. AGL on a summer afternoon. The winds were light and scattered clouds were present over a wide area. The cause of the turbulence would be:",opts:["convection", "mechanical", "orographic", "wind shear"],ans:"a"},
+  {q:"Occlusions are formed when:",opts:["Cold fronts overtake warm fronts", "A warm front crosses a mountain ridge", "A cold front crosses a mountain ridge", "Warm fronts overtake cold fronts"],ans:"a"},
+  {q:"On average, going from the equator to the South Pole, the altitude of the tropopause:",opts:["Increases and its temperature increases", "Increases and its temperature decreases", "Decreases and its temperature decreases", "Decreases and its temperature increases"],ans:"d"},
+  {q:"On which latitudes can the coriolis force in practice be neglected for meteorological purposes?",opts:["From about 10 to about 30 degrees north and south", "From about 80 to 90 degrees north and south", "From about 30 to about 75 degrees north and south", "From 0 to about 10 degrees north and south"],ans:"d"},
+  {q:"One of the main reasons for radiation fog to dissipate or become low stratus is:",opts:["Lifting against the slope of a hill", "Surface heating", "Decreasing wind speed", "Surface cooling"],ans:"b"},
+  {q:"Orographic Lows form?",opts:["On the windward side of a mountain range", "On the lee side of a mountain range", "Above a mountain range", "In the rotor associated with a Mountain Wave"],ans:"b"},
+  {q:"Orographic uplift is likely to produce stratus type cloud when:",opts:["free convection level is reached before the mountain top", "temperature in cloud is warmer than the environment", "temperature in cloud is colder than the environment", "the temperature lapse rate in cloud reaches free convection"],ans:"c"},
+  {q:"Radiation fog is more likely to form in:",opts:["High pressure systems over sea", "Low pressure systems over sea", "Low pressure systems over land", "High pressure systems over land"],ans:"d"},
+  {q:"Radiation fog will deepen as the:",opts:["temperature increases", "wind increases from 3 to 7 knots", "wind increases to above 7 knots", "sun rises higher than 45 degrees above the horizon"],ans:"b"},
+  {q:"Rain with a drop size of 5 inches in diameter is classified as:",opts:["light", "moderate", "heavy", "rain drops this size do not exist"],ans:"d"},
+  {q:"Relative humidity depends on:",opts:["Moisture content and pressure of the air", "Temperature of the air only", "Moisture content and temperature of the air", "None of the above"],ans:"c"},
+  {q:"Relative humidity may be defined as:",opts:["The mass of water vapour present in the air, as a ratio to the mass of dry air associated with the sample", "A percentage ratio of water vapour to dry air", "The actual amount of water vapour in the air compared with the amount of water vapour the air could support at that temperature, expressed as a percentage", "Specific humidity expressed as a percentage"],ans:"c"},
+  {q:"Relative humidity:",opts:["Is not affected when air is ascending or descending", "Is not affected by temperature changes of the air", "Changes when water vapour is added, even though the temperature remains constant", "Does not change when water vapour is added provided the temperature of the air remains constant"],ans:"c"},
+  {q:"Which of the following options best describes a scenario of high humidity and high water vapour content.",opts:["Temperature: 08°C, Dew Point: 05°C", "Temperature: 35°C, Dew Point: 10°C", "Temperature: 03°: Dew Point: -05°C", "Temperature: 32°C. Dew Point: 29°C"],ans:"d"},
+  {q:"Rising air over the tropics move towards the poles at high altitude before beginning to sink back to earth. What is these areas of sinking air called?",opts:["Sub-Tropical High Pressure ridge", "Inter Tropical convergent zone", "Doldrums", "Sub-Tropical High Pressure trough"],ans:"a"},
+  {q:"Select the true statement concerning isobars and wind flow patterns that are shown on a surface weather chart:",opts:["Isobars connect contour lines of equal temperature", "Surface winds flow perpendicular to isobars over flat terrain in mid-latitudes", "When isobars are far apart, crest of standing waves may be marked by stationary lenticular clouds", "When isobars are close together, the pressure gradient force is greater and wind velocities are higher than when isobars are wide apart in the same location"],ans:"d"},
+  {q:"Severe icing may be expected when flying above the freezing level through:",opts:["Ci, Cs", "Ac, As", "Cu, Sc", "Cb, Ns"],ans:"d"},
+  {q:"Severe turbulence is likely to be associated with:",opts:["cumulus cloud over flat land", "cumulus cloud associated with orographic uplift", "stratocumulus associated with mountain waves", "nimbostratus associated with a warm front."],ans:"b"},
+  {q:"Shallow Lows over land in summer are often called?",opts:["Geographic Low", "Cold Low", "Heat Low", "Continental Low"],ans:"c"},
+  {q:"Showers may be expected from the following cloud:",opts:["Nimbostratus", "Stratocumulus", "Cumulus", "Altocumulus castellanus"],ans:"c"},
+  {q:"Stationary Fronts tend to give what weather phenomenon:",opts:["Very little, as there is usually little interaction between the air masses.", "Significant poor weather, as the Front remains over the same geographical area", "It depends on the temperature differences of the air masses", "It depends on the velocity differences of the air masses"],ans:"a"},
+  {q:"Streamlines are defined as lines:",opts:["joining all places having the same wind direction", "which show a constant wind velocity", "which show the general direction of wind flow in a given area", "which show the direction and strength of wind flow in the tropics"],ans:"a"},
+  {q:"Strong winds blowing against a mountainside are forced up and over the mountain and breaks down on the lee side of the mountain, causing turbulence. What is this type of turbulence called?",opts:["Frontal turbulence", "Mountain turbulence", "Convective turbulence", "Lee turbulence"],ans:"d"},
+  {q:"Strong winds blowing over rough terrain produce turbulence classified as:",opts:["clear air", "mechanical", "convective", "wind shear"],ans:"b"},
+  {q:"Strongly developed cumulus clouds are an indication of:",opts:["Instability in the atmosphere", "The presence of warm air aloft", "Poor surface visibility", "The presence of a low level inversion"],ans:"a"},
+  {q:"Supercooled droplets are always:",opts:["At a temperature below -40°c", "Large and at a temperature just below freezing", "At a temperature below freezing", "Only in the upper half of the troposphere"],ans:"c"},
+  {q:"Supercooled droplets can be encountered:",opts:["In cirrus clouds", "At any time of the year", "In winter only", "In summer only"],ans:"b"},
+  {q:"Terrestrial radiation occurs:",opts:["only by day", "continually", "only at night", "only with clear skies"],ans:"b"},
+  {q:"The 0°C isotherm is forecast to be at A050. At what level would you expect a temperature of -6°C?",opts:["A080", "A090", "A100", "FL110"],ans:"a"},
+  {q:"The amount of water vapour that air can hold largely depends on:",opts:["the dewpoint", "air temperature", "stability of air", "atmospheric pressure"],ans:"b"},
+  {q:"The atmosphere is said to have absolute instability when:",opts:["ELR is greater than SALR", "SALR is greater than ELR", "DALR is greater than the ELR", "ELR is greater than DALR"],ans:"d"},
+  {q:"The atmosphere will be absolutely stable when:",opts:["the ELR is less than the SALR", "the ELR is greater than the SALR", "the ELR is less than the DALR", "the ELR is greater than the DALR"],ans:"a"},
+  {q:"The average duration of drizzle out of St clouds at 90°S latitude is:",opts:["30 minutes", "none of the answers is correct", "60 minutes", "1 hour and 30 minutes"],ans:"b"},
+  {q:"The average thickness of the troposphere varies with:",opts:["Latitude", "Rotation of the earth", "The wind", "Longitude"],ans:"a"},
+  {q:"The best way to get rid of ground frost from your aircraft is:",opts:["by hosing it off with water", "by chipping it off", "waiting for the sun to rise and heat the aircraft", "brushing or wiping it off"],ans:"d"},
+  {q:"The cloud often associated with a turbulence inversion is:",opts:["nimbostratus", "stratus", "fracto-stratus", "stratocumulus"],ans:"d"},
+  {q:"The cloud type that is most likely to give turbulence, icing and hail is:",opts:["nimbostratus", "cumulus", "cumulonimbus", "stratocumulus."],ans:"c"},
+  {q:"The clouds generally associated with a warm front are:",opts:["Ci, Cs, Ns", "Ci, TCu, Cu", "Cc, As, St", "Cc, Cs, St"],ans:"a"},
+  {q:"The clouds that may be associated with a fast moving cold front are:",opts:["Ns, As, Cs", "Sc, Cu, Cc", "St, Ac, Cc", "Roll cloud, Cu, Cb"],ans:"d"},
+  {q:"The conditions most likely to reduce visibility are:",opts:["the subsidence associated with a high pressure system", "the convergence associated with a low pressure system", "a cold stream warming from below", "a warm stream warming further from below"],ans:"a"},
+  {q:"The dew point temperature:",opts:["Is always higher than the air temperature", "Can be equal to the air temperature", "Is always lower than the air temperature", "Can not be equal to the air temperature"],ans:"b"},
+  {q:"The difference between geostrophic wind and gradient wind is caused by",opts:["Friction", "Curvature of isobars", "Slope of pressure surfaces", "Horizontal temperature gradients"],ans:"b"},
+  {q:"The dry adiabatic lapse rate:",opts:["Decreases with increasing temperature", "Is greater in summer than in winter", "Is greater during the night than during the day", "Has a constant fixed value"],ans:"d"},
+  {q:"The environmental lapse rate in an actual atmosphere:",opts:["Has a fixed value of 2°C/1000 ft", "Has a fixed value of 3°C/1000 ft", "Has a fixed value of 0.65°C/100m", "Varies with time"],ans:"d"},
+  {q:"The existence of mountain waves is always:",opts:["indicated by rotor clouds", "indicated by lenticular clouds", "indicated by both lenticular and rotor clouds on the windward side of the range", "possible without any visual indication"],ans:"d"},
+  {q:"The eye of a cyclone:",opts:["Can not be spotted by satellites", "Has a diameter of at least 100 nautical miles", "Is filled with air which is colder than the air in the surrounding regions", "Extends from the surface to the top of the cyclone"],ans:"d"},
+  {q:"The eye of a tropical cyclone:",opts:["is an area of low pressure and strong winds", "is an area of high pressure and calm conditions", "is an area of high pressure and strong winds", "is an area of low pressure and calm conditions"],ans:"d"},
+  {q:"The first clouds are thin, wispy cirrus, followed by sheets of cirrus and cirrostratus, then altostratus. The sun is obscured as the altostratus thickens and rain begins to fall. The cloud base is lowering as Nimbostratus arrives. These phenomena describe:",opts:["Sea breeze front", "Cold front", "Warm front", "Trade wind front"],ans:"c"},
+  {q:"The Foehn wind is a:",opts:["Cold katabatic wind", "Cold anabatic wind", "Warm anabatic wind", "Warm katabatic wind"],ans:"d"},
+  {q:"The Fohn wind effect is:",opts:["cool, moist air rising on the windward side of a mountain range", "warm, dry air descending on the leeward side of a mountain range", "likely to form lenticular clouds", "another name for an Anabatic wind"],ans:"b"},
+  {q:"The following sequence of clouds is observed at an airport: cirrus, cirrostratus, altostratus, nimbostratus. This is typical for:",opts:["The passage of a cold front", "The passage of a warm front", "The passage of a squall line", "Anticyclonic weather"],ans:"b"},
+  {q:"The formation of either predominantly stratiform or predominantly cumuliform clouds is dependent upon the:",opts:["Source of lift", "Stability of the air being lifted", "Temperature of the air being lifted", "Humidity of the air being lifted"],ans:"b"},
+  {q:"The formation of morning fog before sunrise is possible if:",opts:["The sky is overcast", "The turbulence in the lower layers is moderate", "Air temperature and dew point are equal or close to one another", "The wind is strong"],ans:"c"},
+  {q:"The inside of Cumuliform clouds is:",opts:["warmer than the environment", "colder than the environment", "at the same temperature of the environment", "warmer than the environment in the low levels but colder than the environment in the upper levels"],ans:"a"},
+  {q:"The isobars drawn on a surface weather chart represent lines of equal pressure:",opts:["At height of observatory", "At a determined density altitude", "At flight level", "Reduced to sea level"],ans:"d"},
+  {q:"The main component/s of a cirrostratus cloud are:",opts:["Water droplets and water vapour", "Ice crystals", "Ice crystals and water droplets", "Water droplets"],ans:"b"},
+  {q:"The main components of altostratus cloud are",opts:["Water droplets and snow grains", "Water droplets and water vapour", "Ice crystals and ice pellets", "Ice crystals and water droplets"],ans:"d"},
+  {q:"The main factor affecting the geostrophic or gradient wind speed is:",opts:["Terrestrial Force", "Radiation Force", "Pressure Gradient Force", "Wind Force"],ans:"c"},
+  {q:"The maximum amount of water vapour that the air can contain depends on the:",opts:["Dew point", "Stability of the air", "Relative humidity", "Air temperature"],ans:"d"},
+  {q:"The mean height of the equatorial tropopause is:",opts:["44,000 ft", "49,000 ft", "59,000 ft", "56,000 ft"],ans:"d"},
+  {q:"The meteorological conditions which indicate an unstable atmosphere are:",opts:["cumulus clouds, showers and good visibility when not raining", "cumulus clouds, showers and generally poor visibility", "stratus clouds, continual rain and poor visibility", "stratus clouds, rain and good visibility when clear of the rain"],ans:"a"},
+  {q:"The most dangerous flight path near a mature thunderstorm is:",opts:["downwind above the freezing level", "downwind below the freezing level", "upwind of the storm below the Anvil", "underneath the storm"],ans:"d"},
+  {q:"The most dangerous low level wind shears are encountered:",opts:["When strong ground inversions are present or near thunderstorms", "During any period when wind speed is greater than 35 kt and near valleys", "In areas with layered clouds and wind speeds higher than 35 kt", "Near valleys and at the windward side of mountains"],ans:"a"},
+  {q:"The most effective reason for cloud to dissipate is by:",opts:["A decrease in pressure", "A decrease in temperature", "Subsidence", "Convection"],ans:"c"},
+  {q:"The most likely cloud to form because of turbulence mixing in moderate winds is:",opts:["stratus", "stratocumulus", "advection fog", "none, the mixing raises the temperature to DALR and prevents the air cooling to dew point"],ans:"b"},
+  {q:"The most significant hazard associated with airmass thunderstorms is:",opts:["turbulence", "rainbow", "cirrus clouds", "fog"],ans:"a"},
+  {q:"The NW monsoon is called \"the wet season\" in the northern parts of Australia. The months of the year during which this weather affects the area are:",opts:["March to June", "June to August", "August to November", "November to March"],ans:"d"},
+  {q:"The position of the intertropical convergence zone:",opts:["Is more to the north in January than in July", "Shows more variation over the oceans than over the continents", "Shows more variation over the continents than over the oceans", "Depends on the activity of thunderstorm clouds"],ans:"c"},
+  {q:"The presence of altocumulus castellanus indicates:",opts:["Instability in the middle troposphere", "Strong convection at low height", "Stability in the higher troposphere", "Subsidence in a large part of the troposphere"],ans:"a"},
+  {q:"The presence of altocumulus lenticularis is an indication of the:",opts:["Presence of mountain waves", "Presence of valley winds", "Risk of orographic thunderstorms", "Development of thermal lows"],ans:"a"},
+  {q:"The primary difference between rime and clear ice is determined by:",opts:["The altitude of the aircraft", "The degree of turbulence in the cloud", "The value of the outside air temperature", "The size of the water drops or droplets"],ans:"d"},
+  {q:"The range of wind speed in which radiation fog is most likely to form is:",opts:["Between 10 and 15kt", "Above 15kt", "Between 5 and 10kt", "Below 3kt"],ans:"c"},
+  {q:"The rate of ice accretion and severity of airframe icing is greater in orographic cumulus than in convective cumulus because:",opts:["the uplift is less", "the uplift is greater", "the condensation level is higher.", "the condensation level is lower"],ans:"b"},
+  {q:"The relative humidity of a sample air mass is 50%. How is the relative humidity of this air mass influenced by changes of the amount of water vapour in it?",opts:["It decreases with increasing amount of water vapour", "It increases with increasing amount of water vapour", "It increases by an increasing amount of water vapour at low temperatures and it decreases by an increasing amount of water vapour at high temperatures", "It is not influenced by changing the amount of water vapour"],ans:"b"},
+  {q:"The relative humidity will be 100% when:",opts:["the wet bulb and dry bulb temperature are the same", "the wet-bulb temperature is less than the dry bulb", "the dew-point temperature is greater than the dry bulb", "the dew point temperature is less than the dry bulb"],ans:"a"},
+  {q:"The requirements for the occurrence of a dust storm, given dry terrain are:",opts:["strong winds and stable atmosphere", "strong winds and unstable atmosphere", "light winds and stable atmosphere", "light winds and unstable atmosphere"],ans:"b"},
+  {q:"The stable layer at some height in the low troposphere of an older high pressure area in the mid-latitudes is called",opts:["Radiation inversion", "Subsidence inversion", "Friction inversion", "Trade wind inversion"],ans:"b"},
+  {q:"The temperature at 8500 ft (pressure altitude) is forecast to be ISA+15. What would you expect the actual temperature to be?",opts:["+13°C", "+15°C", "+6.5°C", "0°C"],ans:"a"},
+  {q:"The temperature at A080 is +6°C. What will the temperature be at FL130 if the ICAO standard lapse rate is applied?",opts:["0°C", "+2°C", "-6°C", "-4°C"],ans:"d"},
+  {q:"The temperature at FL 160 is -22°C. What will the temperature be at A090 if the ICAO standard lapse rate is applied?",opts:["0°C", "-8°C", "+4°C", "-4°C"],ans:"b"},
+  {q:"The temperature at FL110 is -5°C. What will the temperature be at A050 if the ISA standard lapse rate is applied?",opts:["+3°C", "-3°C", "+7°C", "0°C"],ans:"c"},
+  {q:"The temperature of the Tropopause at the poles can be about?",opts:["-75°C", "-55°C", "-45°C", "-30°C"],ans:"c"},
+  {q:"The temperature range most favourable for the formation of clear ice is:",opts:["+7°C to 0°C", "0°C to -15°C", "-20°C to -40°C", "below -40°C"],ans:"b"},
+  {q:"The trade winds in the Southern Hemisphere blow from the:",opts:["North-west", "South-east", "East", "North-east"],ans:"b"},
+  {q:"The tropopause is a level at which:",opts:["Temperature ceases to fall with increasing height", "Water vapour content is greatest", "Vertical currents are strongest", "Pressure remains constant"],ans:"a"},
+  {q:"The tropopause is lower:",opts:["Over the equator than over the South Pole", "Over the North Pole than over the equator", "In summer than winter in moderate latitudes", "South of the equator than north of it"],ans:"b"},
+  {q:"The troposphere is the:",opts:["Part of the atmosphere below the tropopause", "Boundary between the mesosphere and thermosphere", "Boundary between the stratosphere and the mesosphere", "Part of the atmosphere above the stratosphere"],ans:"a"},
+  {q:"The troposphere:",opts:["Has a greater vertical extent above the poles than above the equator", "Reaches the same height at all latitudes", "Has a greater vertical extent in winter than in summer", "Has a greater vertical extent above the equator than above the poles"],ans:"d"},
+  {q:"The type of icing which will occur when flying in cloud depends on:",opts:["the size of the supercooled water drops and the speed of the aircraft", "the size and temperature of the supercooled water droplet and the temperature of the aircraft", "the size and temperature of the supercooled water drops as well as the shape and size of the aircraft", "the temperature of the water droplets"],ans:"b"},
+  {q:"The type of weather associated with monsoonal airflow in summer in Northern Australia would be:",opts:["hot, dry and dusty", "warm with light winds and clear skies", "widespread low cloud and drizzle", "widespread thunderstorm activity and heavy rain"],ans:"d"},
+  {q:"The value of the saturated adiabatic lapse rate is closest to that of the dry adiabatic lapse rate in:",opts:["Cirrus", "Stratus", "Freezing Fog", "Cumulus"],ans:"a"},
+  {q:"The visibility reported at an aerodrome at 1600 local time is 9999. Assuming that no fog, dust, haze or any other suspended particles arrive around sunset, at 2200 hours that night the visibility would be",opts:["greater than 10 km", "less than 10 km", "10 km", "could not be measured at night"],ans:"a"},
+  {q:"The visibility reported at an aerodrome at 1600 local time is 9km. Assuming that there is no fog, dust, haze or any other suspended particles in the atmosphere, at 2200 hours that night the visibility would be:",opts:["greater than 9km", "less than 9km", "9km", "could not be measured at night"],ans:"c"},
+  {q:"The visual meteorological conditions which indicate a stable atmosphere are:",opts:["clear skies, good visibility, light winds and stratus clouds", "cumulus clouds, good visibility and calm conditions", "clear skies, poor visibility, turbulence and cumulus clouds", "clear skies, often poor visibility, calm conditions and stratus clouds"],ans:"d"},
+  {q:"The weather pattern in northern Australia during the months November to March results almost every day in moderate to heavy rain and poor visibility. This pattern of weather is a feature of the:",opts:["south east trades", "south west monsoon", "north west monsoon", "north east trades"],ans:"c"},
+  {q:"The wind at 2,000' is 270/30kts and the wind at the surface is 290/5kts.This difference in wind velocity is called:",opts:["horizontal wind shear", "vertical wind shear", "horizontal and vertical wind shear", "nil wind shear condition"],ans:"b"},
+  {q:"The wind at 2000 ft is 270/30 kts while the wind on the ground is 180/10 kts. This is called?",opts:["horizontal wind shear", "vertical wind shear", "horizontal and vertical wind shear", "nil wind shear condition"],ans:"b"},
+  {q:"The wind at 500ft above ground is 290/15kt and at the same position at 600ft above ground 300/22kt. How is this wind situation called?",opts:["Severe horizontal wind shear", "Moderate vertical wind shear", "Gradual horizontal wind shear", "Severe low level turbulence"],ans:"b"},
+  {q:"The wind tends to follow the isobars above the friction layer because:",opts:["The coriolis force tends to balance with the horizontal pressure gradient force", "The coriolis force acts perpendicular on a line that connects high and low pressure system", "The friction of the air with the earth's surface gives the airflow a diversion perpendicular to the gradient force", "Contour lines are lines that connect points with the same wind speed in the upper air"],ans:"a"},
+  {q:"Thunderstorm cells are sometimes not visible when embedded in a large cloud mass. The type of cloud this is most likely to be is:",opts:["Stratocumulus", "Stratus", "Nimbostratus", "Altostratus"],ans:"c"},
+  {q:"Tropical cyclones in the southern hemisphere usually form over the:",opts:["very warm sea from the equator to 5 degrees South", "sea from 5 degrees South to 15 degrees South", "warm land from the equator to 5 degrees south", "land from 5 degrees South to 15 degrees South"],ans:"b"},
+  {q:"Tropical Revolving Storms normally form over warm water. What is the required temperature of the water for these storms to develop?",opts:["Between 20°C and 24°C", "At least 19°C to 20°C", "At least 26°C to 27°C", "The temperature of the water does not matter as long as its tropical water"],ans:"c"},
+  {q:"Troughs are extensions of:",opts:["Low pressure areas and generally have small amounts of cloud", "High pressure areas and generally have large amounts of cloud", "Low pressure areas and often have large amounts of cloud", "High pressure areas and usually have small amounts of cloud"],ans:"c"},
+  {q:"Turbulent flying conditions can be expected in all three cloud types in which of the following groups:",opts:["Cb, Cu, Ac", "St, Ns, Cu", "As, Ac, Cb", "Sc, Cu, Cs"],ans:"a"},
+  {q:"Under which of these conditions is radiation fog most likely to form?",opts:["Very low temperatures", "Little or no cloud", "Strong surface winds", "Very dry air"],ans:"b"},
+  {q:"Up to what height are the effects of the land breeze felt?",opts:["2000ft", "500ft", "1500ft", "1000ft"],ans:"b"},
+  {q:"Up to what height are the effects of the sea breeze felt?",opts:["500ft - 1000ft", "1000ft - 1500ft", "500ft - 2000ft", "1000ft - 2000ft"],ans:"a"},
+  {q:"Visibility will usually be better if the air mass is:",opts:["stable", "unstable", "conditionally unstable", "saturated"],ans:"b"},
+  {q:"What are ALTO clouds composed of?",opts:["Exclusively ice crystals", "Ice crystals and/or water droplets", "Exclusively water droplets", "Exclusively snow flakes"],ans:"b"},
+  {q:"What are CIRRO clouds usually composed of?",opts:["Ice crystals", "Small water droplets", "Large water droplets", "SCWD"],ans:"a"},
+  {q:"What are lines called that join points of equal barometric pressure?",opts:["Isotherm", "Isobar", "Isopleths", "Iconic lines"],ans:"b"},
+  {q:"What are the atmospheric conditions likely to result in the formation of radiation fog?",opts:["Moist air, clear night skies and light wind (3 to 7 kt)", "Dry air, cloudy nights and light wind (3 to 7 kt)", "Moist air, cloudy night skies and light wind (3 to 7 kt)", "Moist air, clear night skies and wind (9 to 15 kt)"],ans:"a"},
+  {q:"What are the atmospheric conditions that give rise to mountain waves?",opts:["Wind of 25 kts blowing at right angle to high ground with a surface inversion on the leeward side of the mountain", "Wind of 15 kts blowing at right angle to high ground with an upper air inversion at the height of the mountain top", "Wind of 15 kts blowing parallel to high ground with an upper air inversion at the height of the mountain top", "Wind of 25 kts or more blowing at right angle to high ground with an inversion at the height of the mountain top"],ans:"d"},
+  {q:"What are the basic conditions required for a thunderstorm to develop?",opts:["Vast amounts of water vapour, warm air over cold air and a trigger action to make the air rise", "Water vapour, stable conditions and a trigger action to begin the process", "Low relative humidity, cold air over warm air and a trigger action to make the air rise", "Vast amounts of water vapour, unstable air and a trigger action to make the air rise"],ans:"d"},
+  {q:"What are the characteristics of cumuliform clouds?",opts:["Large water droplets, stability, no turbulence, showers and mainly rime ice", "Small water droplets, stability, no turbulence and extensive areas of rain", "Large water droplets, instability, turbulence, showers and mainly clear ice", "Small water droplets, instability, turbulence, extensive areas of rain and rime ice"],ans:"c"},
+  {q:"What are the most likely weather conditions when a Pm air mass moves over a fairly warm land surface?",opts:["Increased stability with the likelihood of St, As and Ns formation with intermittent rain", "Increased instability with the likelihood of Cu and Cb formation and possible thunderstorms", "Extensive stratiform cloud formation with possible continuous rain", "Increased stability with the likelihood of Cu and Cb formation and even thunderstorms"],ans:"b"},
+  {q:"What are the most likely weather conditions when a Tm air mass moves over a fairly cold land surface?",opts:["Increased instability with the likelihood of Cu and Cb formation and even thunderstorms", "Increased stability with the likelihood of Cu and Cb formation and even thunderstorms", "Increased stability with the likelihood of St and Sc formation with drizzle and advection fog", "No specific weather condition will develop due to the lack of energy from the cold surface"],ans:"c"},
+  {q:"What are the processes by which moisture is added to unsaturated air?",opts:["Evaporation and sublimation", "Heating and condensation", "Supersaturation and evaporation", "Condensation and cooling"],ans:"a"},
+  {q:"What are the requirements for the formation of a thunderstorm?",opts:["A cumulus cloud with sufficient moisture associated with an inversion", "An adequate supply of moisture, conditional instability and a lifting action", "A stratocumulus cloud with sufficient moisture", "Water vapour and high pressure"],ans:"b"},
+  {q:"What are the southern hemisphere winds, blowing into the ITCZ called?",opts:["SW Winds", "SW Monsoons", "SE Trades", "Tropical winds"],ans:"c"},
+  {q:"What are the weather conditions associated with monsoons?",opts:["Dry unstable air that produces TCu, light rain, fog and poor visibility", "Moist stable air that produces large scale St and As cloud development, with continuous light rain and wind shear", "Moist unstable air that produces Cu and Cb with heavy rain, daily thunderstorms and violent squalls", "Dry stable air with clear skies, convective turbulence and surface inversions most mornings"],ans:"c"},
+  {q:"What are thunderstorms called that forms as a result of cold Pm air being warmed from below by latitudinal heating?",opts:["Cold Stream thunderstorm", "Frontal thunderstorm", "Convergence thunderstorm", "Tropical thunderstorm"],ans:"a"},
+  {q:"What area is the land breeze likely to affect?",opts:["20 miles either side of the coast", "10 miles over the sea only", "20 miles over the land only", "10 miles either side of the coast"],ans:"d"},
+  {q:"What average geographical latitude is assumed for the zone of the subtropical high?",opts:["30°N", "50°N", "10°N", "0° (Equator)"],ans:"a"},
+  {q:"What can be said about the height of the tropopause in the Southern Hemisphere?",opts:["It remains constant throughout the year", "It increases from south to north", "It decreases from south to north", "It remains constant from north to south"],ans:"b"},
+  {q:"What causes low-level jet streams to form?",opts:["The interaction between stable airflow and a mountain barrier", "The interaction between cold and warm air", "Thermal winds", "The passage of a cold front over a mountain barrier"],ans:"a"},
+  {q:"What causes surface winds to flow across the isobars at an angle rather than parallel to the isobars?",opts:["Surface friction", "Greater atmospheric pressure at the surface", "Greater density of the air at the surface", "Coriolis force"],ans:"a"},
+  {q:"What characterises a stationary front?",opts:["The weather conditions that it generates are a combination of those of an intense cold front and those of a very active warm front", "The surface wind has its direction parallel to the front", "The surface wind has its direction perpendicular to the front", "The warm air moves at approximately half the speed of the cold air"],ans:"b"},
+  {q:"What characteristics will the surface winds have in an area where the isobars on the weather map are very close together?",opts:["Very weak but gusty and blowing to some degree across the isobars", "Strong and blowing to some degree across the isobars", "Strong and blowing across the isobars", "Strong and blowing parallel to the isobars"],ans:"b"},
+  {q:"What clouds are classified as low clouds?",opts:["When their bases are above 6,500ft above ground", "When their bases are above 3,000ft above ground and they are classified as NIMBO", "When their bases are below 6,500ft above ground which also includes clouds classified as CUMULUS", "When their bases are above 6,500ft above ground and they are classified as STRATO"],ans:"c"},
+  {q:"What does dew point mean?",opts:["The temperature at which ice melts", "The freezing level (danger of icing)", "The temperature to which a mass of air must be cooled in order to reach saturation", "The temperature at which the relative humidity and saturation vapour pressure are the same"],ans:"c"},
+  {q:"What intensity and type of aircraft icing is likely to occur at FL 110 in a thunderstorm, with the freezing level at 7000 ft?",opts:["Light icing due to rime ice", "Moderate to severe icing due to rime ice", "Light icing due to clear ice", "Moderate to severe icing due to clear ice"],ans:"d"},
+  {q:"What intensity and type of airframe icing is most likely to occur when flying at FL170 in AS with the outside air temperature at -20°C?",opts:["Moderate - clear", "Severe - clear", "Moderate - hoar frost", "Light - rime"],ans:"d"},
+  {q:"What intensity and which type of airframe icing is most likely to occur when an aircraft descends rapidly from FL320 (temp. -45°C) to A060 in warm, moist clear air?",opts:["No ice", "Moderate rime", "Light rime and light clear ice", "Light or moderate hoar frost"],ans:"d"},
+  {q:"What is a Anabatic wind?",opts:["A cool breeze blowing down the slope of a hill", "A cool breeze blowing up the slope of a hill", "A warm wind blowing down the slope of a hill", "A warm breeze blowing up the slope of a hill"],ans:"d"},
+  {q:"What is a Barograph used for?",opts:["To measure and plot atmospheric pressure", "To measure and indicate atmospheric density", "To measure and indicate atmospheric humidity", "To measure and plot atmospheric temperature"],ans:"a"},
+  {q:"What is a calorie?",opts:["The energy required to raise the temperature of 1 unit of mass by 1°F", "The amount of energy required to raise the temperature of 10 gram of water by 1°C", "The energy required to raise the temperature of 10 unit of mass by 1°C", "The amount of energy required to raise the temperature of 1 gram of water by 1°C"],ans:"d"},
+  {q:"What is a characteristic phenomenon for a stable atmosphere?",opts:["Stratified clouds", "Many vertical currents", "Weak wind", "No precipitation"],ans:"a"},
+  {q:"What is a Foehn wind?",opts:["It is a warm and moist anabatic wind that usually carries precipitation", "It is an adiabatically heated wind blowing down a mountain side. The temperature on the lee side is normally lower than on the windward side of the mountain at the same level", "It is a flow of warm air up a slope of a hill caused by surface heating", "It is an adiabatically heated wind blowing down a mountain side"],ans:"d"},
+  {q:"What is a Fohn wind?",opts:["Cool breeze on the windward side of a mountain", "Warm dry wind on the leeward side of a mountain", "Cool humid air blowing down a mountain", "Warm dry wind on the windward side of a mountain"],ans:"b"},
+  {q:"What is a Katabatic wind?",opts:["A cool breeze blowing up the slope of a hill", "A warm wind blowing down the slope of a hill", "A cool breeze blowing down the slope of a hill", "A warm breeze blowing up the slope of a hill"],ans:"c"},
+  {q:"What is heat exchange called when heat is carried by warm air rising?",opts:["Radiation", "Insolation", "Conduction", "Convection"],ans:"d"},
+  {q:"What is it called when there is a marked increase in wind speed that might be accompanied by direction changes and such changes lasts for a couple of minutes?",opts:["Gust", "Squall", "Huricane", "Gale"],ans:"b"},
+  {q:"What is it called when wind speed temporary increases above its mean value for a few seconds.",opts:["Gale", "Lull", "Gust", "Squall"],ans:"c"},
+  {q:"What is Latent Heat Transfer?",opts:["The transfer of heat when air is forced to rise", "The transfer of heat by a change in the state of a substance", "The transfer of heat by electromagnetic waves", "The transfer of heat through contact"],ans:"b"},
+  {q:"What is meant by the term dewpoint?",opts:["The temperature at which condensation and evaporation are equal", "The temperature at which dew will always form", "The temperature to which air must be cooled to become saturated", "The temperature at which frost will form"],ans:"c"},
+  {q:"What is most likely to be encoutered in a nimbostratus cloud?",opts:["intermittent rain showers", "lightning", "heavy continuous rain", "drizzle"],ans:"c"},
+  {q:"What is precipitation called if snow and rain falls together?",opts:["Sleet", "Snow rain", "Rain ice", "Snow Flurries"],ans:"a"},
+  {q:"What is precipitation that falls in the form of a ball or piece of ice called?",opts:["Snow", "Sleet", "Hail", "Freezing Rain"],ans:"c"},
+  {q:"What is precipitation that falls in the form of ice crystals called?",opts:["Drizzle", "Hail", "Sleet", "Snow"],ans:"d"},
+  {q:"What is pressure gradient?",opts:["The rate of change of temperature with distance", "The rate of change of humidity with distance", "The rate of change of pressure with distance", "The direction of wind at high latitudes"],ans:"c"},
+  {q:"What is radiation?",opts:["Process of heat movement by electromagnetic waves without the help of solid material.", "The movement of heat by warm air rising.", "The transfer of heat from one object to another by contact.", "The transfer of heat by substance changing state."],ans:"a"},
+  {q:"What is relative humidity?",opts:["It is the ratio of the actual amount of water vapour in a sample of air compared to the potential amount of water vapour that the same sample of air could hold at that temperature, expressed as a percentage", "It is the ratio of the actual amount of water vapour in a sample of air compared to the potential amount of water vapour that the same sample of air could hold at that temperature", "It is the weight of the actual amount of water vapour in a sample of air compared to the weight of the dry air in the same sample of air expressed as a ratio", "It is the ratio of the weight of the water vapour in a sample of air compared to the sum of the weights of both the water vapour and dry air expressed as a ratio"],ans:"a"},
+  {q:"What is signified if an occlusion is described as cold?",opts:["It derives from a polar depression", "On meeting the warm front, the cold front moves up the warm frontal surface", "The air ahead of the associated warm front is less cold than the air behind the associated cold front", "The air ahead of the associated warm front is colder than the air behind the associated cold front"],ans:"c"},
+  {q:"What is the average vertical extent of radiation fog?",opts:["500ft", "2000ft", "10,000ft", "5000ft"],ans:"a"},
+  {q:"What is the biggest danger for aviation associated with thunderstorms?",opts:["Turbulence", "Hail", "Lightning", "Rain"],ans:"a"},
+  {q:"What is the boundary between troposphere and stratosphere called?",opts:["Ionosphere", "Atmosphere", "Stratopause", "Tropopause"],ans:"d"},
+  {q:"What is the composition of dry air in the atmosphere?",opts:["78% Nitrogen, 21% Oxygen and 1% other gasses", "78% Oxygen, 21% Nitrogen and 1% other gasses", "78% Nitrogen, 21% Oxygen and 1% water vapour", "78% Nitrogen, 21% Argon and 1% Oxygen and other gasses"],ans:"a"},
+  {q:"What is the constant low pressure areas called that are located around the equator and follows the sun as it moves from north to south and back again each year:",opts:["Tropical front", "Horse latitudes", "Weather latitude", "Equatorial trough"],ans:"d"},
+  {q:"What is the correct term for the descending air flow in a large high pressure area?",opts:["Advection", "Convection", "Convergence", "Subsidence"],ans:"d"},
+  {q:"What is the definition of a lapse rate in relation to meteorology?",opts:["It is where the temperature is measured at different locations on an airfield", "It is the change in air pressure with an increase in altitude", "It is the change in humidity with a change in geographic position", "It is the rate at which temperature decreases or increases with an increase in height"],ans:"d"},
+  {q:"What is the difference between a geostrophic wind and a gradient wind?",opts:["Geostrophic wind blow around curved isobars and gradient wind blow parallel to straight isobars", "Gradient wind blow in the lower atmosphere and geostrophic wind blow in the upper atmosphere", "Gradient wind blow around curved isobars and geostrophic wind blow parallel to straight isobars", "Gradient wind blow in the southern hemisphere and geostrophic wind blow in the northern hemisphere"],ans:"c"},
+  {q:"What is the difference between radiation fog and advection fog?",opts:["Radiation fog is formed by surface cooling in a calm wind. Advection fog is formed by evaporation over the sea", "Radiation fog forms only on the ground, advection fog only on the sea", "Radiation fog forms due to surface cooling at night in a light wind. Advection fog forms when warm humid air flows over a cold surface", "Radiation fog forms due to night cooling and advection fog due to daytime cooling"],ans:"c"},
+  {q:"What is the effect of a strong low level inversion?",opts:["It promotes vertical wind shear", "It prevents vertical wind shear", "It results in good visual conditions near the surface", "It promotes extensive vertical movement of air"],ans:"a"},
+  {q:"What is the equivalent height for 150hPa in the standard atmosphere ?",opts:["30000ft", "18500ft", "10000ft", "44500ft"],ans:"d"},
+  {q:"What is the equivalent pressure at 18500ft in the standard atmosphere?",opts:["850hPa", "150hPa", "500hPa", "300hPa"],ans:"c"},
+  {q:"What is the equivalent pressure at 5000ft in the standard atmosphere?",opts:["500hPa", "850hPa", "300hPa", "150hPa"],ans:"b"},
+  {q:"What is the formula to convert from °C to °F?",opts:["°F = (°C x 1.8) + 32", "°F = (°C - 32) x 1.8", "°F = (°C + 32)/1.8", "°F = (°C - 32) x 5/9"],ans:"a"},
+  {q:"What is the likely sequence of events when approaching a runway through a microburst?",opts:["Initial improved performance, then strong down-draughts, followed by decreasing headwind and finally a strong tailwind with much reduced performance.", "Initial decreasing headwind, followed by improved performance, then strong down-draughts and finally a strong tailwind with much reduced performance.", "Initial decreasing headwind, followed by decreasing performance, then strong up-draughts and finally a strong tailwind with much reduced performance.", "Initial improved performance, followed by decreasing headwind, then strong down-draughts and finally a strong tailwind with much reduced performance."],ans:"d"},
+  {q:"What is the main reason for the dispersal of clouds?",opts:["Warming of the air", "Mixing with dry air", "Falling precipitation", "Decrease in wind strength"],ans:"a"},
+  {q:"What is the most common method of cloud formation:",opts:["cooling of air by expansion until the relative humidity is 100%", "adding water vapour to the air until it becomes saturated", "cooling of the air by terrestrial radiation until the relative humidity is 100%", "advection of warm, moist air over a cold surface"],ans:"a"},
+  {q:"What is the most likely cause of a lack of clouds at higher levels in a stationary high?",opts:["Divergence at higher levels", "Rising air", "Instability", "Sinking air"],ans:"d"},
+  {q:"What is the most likely cause of a lack of clouds at middle levels in a stationary high?",opts:["Divergence at higher levels", "Sinking air", "Instability", "Rising air"],ans:"b"},
+  {q:"What is the process called where the air temperature changes due to a change in air pressure?",opts:["Insolation Process", "Advection Process", "Adiabatic Process", "Radiation Process"],ans:"c"},
+  {q:"What is the rate of cooling when dry air is forced to rise?",opts:["2°C/1000ft", "1.5°C/1000ft", "3°/1000ft", "None of the answers are correct"],ans:"c"},
+  {q:"What is the rate of cooling when saturated air is forced to rise?",opts:["Average of 1.5°C/1000ft", "Average of 3°C/1000ft", "Average of 2°C/1000ft", "Average of 4°C/1000ft"],ans:"a"},
+  {q:"What is the role of hygroscopic nuclei in the atmosphere?",opts:["It is water vapour in the atmosphere that results in cloud formation", "It acts as a solid for water vapour to condense onto", "It causes poor visibility, other than that it has no role", "It is the main element in a cloud"],ans:"b"},
+  {q:"What is the significance of upper air inversions in aviation?",opts:["They trap smoke and haze below them reducing the visibility significantly and result in convective cloud forming above them", "The high instability below the inversion will result in clear air with good visibility and widespread convective cloud development that will reach as high as the tropopause", "The stable conditions will trap smoke and haze, increasing the visibility and the inversion will limit convective cloud heights", "They trap smoke and haze below them reducing the visibility significantly and they stop convective cloud penetrating the inversion"],ans:"d"},
+  {q:"What is the source region of moist air masses?",opts:["Oceans", "Continents", "Polar regions", "None of the above"],ans:"a"},
+  {q:"What is the standard temperature at 10,000ft pressure altitude?",opts:["-05°C", "+15°C", "+05°C", "-20°C"],ans:"a"},
+  {q:"What is the surface conditions normally associated with the passage of a cold front in the Southern Hemisphere?",opts:["The wind will back, the temperature will fall, the pressure will drop and precipitation will stop", "The wind will back, the temperature will fall, the pressure will rise and precipitation will decrease", "The wind will back, the temperature will increase, the pressure will drop and precipitation will increase", "The wind will back, the temperature will increase, the pressure will rise and precipitation will increase"],ans:"b"},
+  {q:"What is the temperature range at which Clear ice is most likely?",opts:["0°C to -10°C", "-10°C to -30°C", "-20°C to -40°C", "0°C to -50°C"],ans:"a"},
+  {q:"What is the temperature range at which Rime ice is most likely?",opts:["-10°C to -50°C", "-20°C to -50°C", "0°C to -10°C", "-10°C to -20°C"],ans:"d"},
+  {q:"What is the typical diameter of a microburst?",opts:["4 km", "8 km", "12 km", "16 km"],ans:"a"},
+  {q:"What is the typical duration of a microburst?",opts:["25 minutes", "10 minutes", "2 minutes", "20 minutes"],ans:"b"},
+  {q:"What is the typical horizontal windshear in a microburst?",opts:["10 kts", "100 kts", "50 kts", "25 kts"],ans:"c"},
+  {q:"What is the typical maximum diameter of the area affected by damaging winds at the surface caused by a microburst?",opts:["400 m", "50 km", "4 km", "20 km"],ans:"c"},
+  {q:"What is the wind direction of the sea breeze in Australia:",opts:["Initially at right angles to the coast and veers as the wind speed increases", "Initially at right angles to the coast and backs as the wind speed increases", "Initially at right angles to the coast and backs as the wind speed decreases", "Initially at right angles to the coast and veers as the wind speed decreases"],ans:"b"},
+  {q:"What kind of turbulence is dependent on the sun's radiation and therefore follows a pronounced diurnal pattern?",opts:["Orographic turbulence", "Mechanical turbulence", "Turbulence induced by wind shear", "Convective turbulence"],ans:"d"},
+  {q:"What name is given to the low level wind system between the subtropical high pressure belt and the equatorial trough of low pressure?",opts:["Monsoon", "Westerly winds", "Trade winds", "Doldrums"],ans:"c"},
+  {q:"What positions are connected by isobars on the surface weather chart?",opts:["Positions with the same wind velocity", "Positions with the same air pressure", "Positions with the same temperature", "Positions with the same relative pressure heights"],ans:"b"},
+  {q:"What prevents air from flowing directly from high-pressure areas to low-pressure areas?",opts:["Surface friction", "The pressure gradient force", "Centrifugal force", "Coriolis force"],ans:"d"},
+  {q:"What process in an air mass leads to the creation of wide spread NS and AS cloud coverage?",opts:["Lifting", "Convection process", "Radiation", "Sinking"],ans:"a"},
+  {q:"What time of the day is radiation fog most likely to form?",opts:["Noon", "Early evening", "Dawn", "Midnight"],ans:"c"},
+  {q:"What type of air movement is associated with the centre line of a trough?",opts:["Divergence with lifting", "Divergence with descending air", "Convergence with lifting", "Convergence with descending air"],ans:"c"},
+  {q:"What type of airframe ice is formed by large super cooled water drops?",opts:["Rime ice", "Clear ice", "Hoar frost", "Mixed ice"],ans:"b"},
+  {q:"What type of airframe ice is usually formed by small super cooled water drops?",opts:["Rime ice", "Clear ice", "Hoar frost", "Mixed ice"],ans:"a"},
+  {q:"What type of cloud will produce light to severe turbulence, occasional showers with a risk of rime and clear ice?",opts:["Stratus", "Cirrus", "Cumulus", "Nimbostratus"],ans:"c"},
+  {q:"What type of cloud will produce little or light turbulence except with fronts, moderate to heavy continuous rain, snow or virga with a definite risk of clear and rime ice?",opts:["Alto-Stratus", "Nimbostratus", "Cumulonumbus", "Cumulus"],ans:"b"},
+  {q:"What type of cloud will produce little turbulence except with fronts, intermittent rain and virga with some risk of light to moderate rime ice and freezing rain when associated with warm fronts?",opts:["Cumulonumbus", "Cumulus", "Altostratus", "Nimbostratus"],ans:"c"},
+  {q:"What type of cloud will produce no or light turbulence, occasional drizzle with little or no risk of icing?",opts:["Cumulus", "Cirrus", "Stratus", "Nimbostratus"],ans:"c"},
+  {q:"What type of cloud will produce severe turbulence, showers of rain, snow and hail with a definite risk of rime and clear ice?",opts:["Nimbostratus", "Stratus", "Cumulus", "Cumulonumbus"],ans:"d"},
+  {q:"What type of fog is most likely to form over flat land during a clear night, with light wind conditions?",opts:["Advection fog", "Orographic fog", "Steam fog", "Radiation fog"],ans:"d"},
+  {q:"What type of ice will form when an aircraft descends from very cold air into clear air with a high relative humidity?",opts:["Hoar Frost", "Rime Ice", "Clear Ice", "None, airframe icing requires visible moisture"],ans:"a"},
+  {q:"What type of rainfall is most common in South Australia:",opts:["Orographic rainfall", "Convective rainfall", "Stream Showers", "Monsoonal rainfall"],ans:"c"},
+  {q:"What weather condition is also associated with sub-polar lows?",opts:["Tropical revolving storms", "Low level jetstreams", "Upper air inversions", "Frontal systems"],ans:"d"},
+  {q:"What weather conditions are indications of the summer monsoon in Australia?",opts:["Stratus clouds and drizzle in stable conditions", "Fog", "Thunderstorms, showers of heavy rain", "Sandstorms"],ans:"c"},
+  {q:"What wind speeds are common for the land breeze?",opts:["10kt", "20kt", "30kt", "40kt"],ans:"a"},
+  {q:"What wind speeds are common for the sea breeze?",opts:["Up to 40 kts", "Up to 30 kts", "Up to 50 kts", "Up to 20 kts"],ans:"d"},
+  {q:"What winds and air mass characteristics are mainly associated with the monsoon in Australia?",opts:["North-westerly winds bringing warm and humid air", "South-easterly winds carrying dry and hazy air to Darwin", "North-easterly winds bringing dry and hazy air", "South-westerly winds carrying warm and humid air"],ans:"a"},
+  {q:"When air temperature increases with height through a layer of the atmosphere, the probability of vertical motion is:",opts:["high as decending air becomes cooler than its surroundings", "low as descending air becomes warmer than its surroundings", "high as rising air becomes warmer than its surroundings", "low as rising air becomes coler than its surroundings"],ans:"d"},
+  {q:"When approaching a thunderstorm, on which side is it the safest to pass the storm?",opts:["Any where as long as the storm is not entered", "Under the anvil", "Down wind", "Up wind"],ans:"d"},
+  {q:"When are clouds classified as high clouds?",opts:["When their bases are above 16,500ft above ground and they are classified as CIRRO", "When their bases are above 23,000ft above ground and they are classified as ALTO", "When their bases are above 6,500ft above ground and they are classified as STRATO", "When their bases are below 6,500ft above ground and they are classified as CUMULUS"],ans:"a"},
+  {q:"When are clouds classified as medium clouds?",opts:["When their bases are between 6,500ft and 16,500ft above ground and they are classified as CIRRO", "When their bases are between 6,500ft and 23,000ft above ground and they are classified as ALTO", "When their bases are between 6,500ft and 23,000ft above ground and they are classified as STRATO", "When their bases are between 16,500ft and 23,000ft above ground and they are classified as ALTO"],ans:"b"},
+  {q:"When do ground inversions usually form?",opts:["Early evening after a warm clear day under the influence of a high pressure system", "Early morning after clear night under the influence of a high pressure system", "Early morning after a cold cloudy night under the influence of a low pressure system", "Noon after a cold morning under the influence of a low pressure system"],ans:"b"},
+  {q:"When flying at 5000ft in the Southern Hemisphere over plains (flat country) with an anticyclone on the left and a depression on the right, the wind will be:",opts:["From the left", "A head wind", "A tail wind", "From the right"],ans:"c"},
+  {q:"When flying at low altitude, into wind, towards a mountain range where conditions are conducive to the presence of mountain waves, a danger could be:",opts:["a loss in height due to the altimeter over-reading when in the lee trough", "turbulence near the ground below the troughs of the wave", "a gain of height in the up drafts immediately downwind of the mountain top", "poor visibility in the turbulence cloud"],ans:"a"},
+  {q:"When fog is reported, the visibility is below:",opts:["1km", "1.5km", "3km", "5km"],ans:"a"},
+  {q:"When isobars, for an area in the mid-latitudes on a weather map, are close together, the wind is most likely to be:",opts:["Light", "Changing direction rapidly", "Strong", "Blowing perpendicular to the isobars"],ans:"c"},
+  {q:"When large cumulus clouds develop, the form of precipitation which may be expected is:",opts:["drizzle", "hail", "heavy rain", "heavy showers"],ans:"d"},
+  {q:"When severe mountain waves are present, where would the area of most severe turbulence be located?",opts:["Just above the cap cloud", "On the windward side of the mountain range", "Below the crest of the wave", "Below the trough of the wave"],ans:"c"},
+  {q:"When super-cooled water droplets freeze on impact with a solid surface, the phenomenon is called?",opts:["Hail", "Snow", "Freezing rain or freezing drizzle", "Sleet"],ans:"c"},
+  {q:"When water evaporates into unsaturated air:",opts:["Heat is released", "Heat is absorbed", "Relative humidity is not changed", "Relative humidity is decreased"],ans:"b"},
+  {q:"When water vapour condenses or water freezes:",opts:["Heat is released and heat is required respectively", "Heat is required and heat is released respectively", "Heat is released in both cases", "Heat is required in both cases"],ans:"c"},
+  {q:"When will an inversion exist in the atmosphere?",opts:["Warm air above cold air", "Cold air above warm air", "Warm air next to cold air", "Moist air over dry air"],ans:"a"},
+  {q:"Where are the prevailing westerlies to be expected?",opts:["In the subtropical high pressure belt", "Between 10° and 30° north or south", "Between 65° and 80° north or south", "In the mid-latitudes"],ans:"d"},
+  {q:"Where do the trade winds blow?",opts:["Between the - horse latitudes - and the doldrums", "Between the -horse latitudes- and the equatorial highs", "Between the horse latitudes and the mid-latitudes", "At the equator"],ans:"a"},
+  {q:"Where in Australia is convective rainfall most common?",opts:["Southern Australia", "Tropical and Northern Australia", "Tasmania", "Victoria"],ans:"b"},
+  {q:"Where in relation to the mountain are thunderstorms most likely to form?",opts:["10nm Down wind of the mountain", "Over the top of the mountain", "Leeward side", "Windward side"],ans:"d"},
+  {q:"Where is it most likely to encounter freezing rain?",opts:["At the tops of Cb clouds", "Under the Cb clouds at a cold front", "Below the As clouds ahead of a warm front", "Inside the Cu behind a cold front"],ans:"c"},
+  {q:"Where is the coldest air to be found, in an occlusion with cold front characteristics?",opts:["Ahead of the front", "Behind the front", "At the surface position of the front", "At the junction of the occlusion"],ans:"b"},
+  {q:"Where is the coriolis force at the maximum?",opts:["0° Latitude", "30° Latitude", "60° Latitude", "90° Latitude"],ans:"d"},
+  {q:"Where is the geostrophic wind assumed to blow ?",opts:["At heights of 2000ft and below", "At all altitudes around a low pressure system", "At heights of about 2000ft and above", "At all altitudes around a high pressure system"],ans:"c"},
+  {q:"Where is the highest wind speeds found in a Tropical Revolving Storm?",opts:["At 50 nm from the centre of the storm", "In the front left quadrant of southern hemisphere storms", "In the front and rear left quadrants of southern hemisphere storms", "In the wall cloud just outside of the storm's eye"],ans:"d"},
+  {q:"Where on an airfield will the temperature close to the ground be the highest?",opts:["Concrete hardstand", "Light dry soil next to the runway", "Bitumen runway", "Grassed areas of the airfield"],ans:"c"},
+  {q:"Which areas are affected by monsoons in December?",opts:["Southern Australia", "Northern Australia", "India and South East Asia", "North America"],ans:"b"},
+  {q:"Which atmospheric condition will produce the highest cloud tops?",opts:["Stable", "Neutral", "Unstable", "None of the others"],ans:"c"},
+  {q:"Which clouds are most likely associated with Rime ice?",opts:["Cumuliform clouds", "Stratiform clouds", "Lenticular clouds", "Cirro clouds"],ans:"b"},
+  {q:"Which clouds are the ITCZ associated with?",opts:["Cu and Ns", "Cb and St", "Cu and Cb", "Ns and As"],ans:"c"},
+  {q:"Which FL corresponds with the 400hPa pressure level?",opts:["FL140", "FL300", "FL340", "FL240"],ans:"d"},
+  {q:"Which frontal system gives the most violent weather?",opts:["Warm occlusions", "Cold occlusions", "Slow cold fronts", "Warm fronts"],ans:"a"},
+  {q:"Which group of clouds are all commonly associated with Clear ice?",opts:["St, Cu, and Ci", "Cb, Cu and Cs", "Cu, Cb and Ns", "Ns, As and St"],ans:"c"},
+  {q:"Which group of clouds are typically associated with a warm front?",opts:["Ci, Cs, As, Cu", "Ci, Cu, As, Ns", "Ci, Cs, As, Ns", "Cs, As, Ns, Cb"],ans:"c"},
+  {q:"Which groups of clouds are typically associated with a cold front?",opts:["Sc, As, Cb, Cu", "Ci, Cb, Cu", "Sc, Cb, St, Ns", "As, Cb, Sc, St"],ans:"b"},
+  {q:"Which is true of the temperature at the tropopause?",opts:["There is no significant variation with change of latitude", "It is higher in polar regions than in equatorial regions", "It is higher in equatorial regions than in polar regions", "It is highest in mid-latitudes"],ans:"b"},
+  {q:"Which layer of the atmosphere contains more than 90 per cent of all water vapour?",opts:["Upper stratosphere", "Troposphere", "Lower Atmosphere", "Lower stratosphere"],ans:"b"},
+  {q:"Which layer of the atmosphere is in contact with the ground?",opts:["Troposphere", "Stratosphere", "Tropopause", "Mesosphere"],ans:"a"},
+  {q:"Which meteorological process forms hoar frost?",opts:["Freezing", "Sublimation", "Evaporation", "Condensation"],ans:"b"},
+  {q:"Which Occluded Front results in the most active weather:",opts:["Cold occlusion", "Warm occlusion", "Stationary occlusion", "Fast occlusion"],ans:"b"},
+  {q:"Which Occluded Front tends to give the worst weather?",opts:["Warm", "Cold", "Both about the same", "Occluded fronts occur when fronts merge and this tends to negate the temperature difference, leading to good weather"],ans:"a"},
+  {q:"Which of the following are favourable conditions for the formation of freezing rain?",opts:["Cold air aloft from which hail is falling into air that is warm", "Warm air aloft from which rain is falling into air with a temperature below 0°C", "An isothermal layer aloft with a temperature just above 0°C through which rain is falling", "Water droplets falling from cold air aloft with a temperature below 0°C into air with a temperature above 0°C"],ans:"b"},
+  {q:"Which of the following are reasons why frontal thunderstorms are more hazardous than air mass thunderstorms?",opts:["They form line squalls with high bases that remains stationary", "There are more cells, lower cloud base and they produce greater turbulence", "There bases are lower, with fewer cells that have stronger turbulence", "The move slower, have high cloud bases and contain greater turbulence"],ans:"b"},
+  {q:"Which of the following are theories which describe the way in which cloud droplets grow to become raindrops? 1 Raindrop theory 2 Coalescence theory 3. Hail theory 4. Ice Crystal theory 5. Ice Particle theory 6. Water droplet theory",opts:["2 and 4", "3 and 4", "1 and 6", "2 and 5"],ans:"a"},
+  {q:"Which of the following best describes the intertropical convergence zone?",opts:["The zone where the trade winds of the Northern Hemisphere meet those of the Southern Hemisphere", "The zone where the west winds meet the subtropical high pressure belt", "The zone where cold fronts form in the tropics", "The zone where the Harmattan meets the north-easterly trade winds over Africa"],ans:"a"},
+  {q:"Which of the following changes of state is known as condensation?",opts:["Gas to solid", "Liquid to gas", "Gas to liquid", "Liquid to solid"],ans:"c"},
+  {q:"Which of the following changes of state is known as evaporation?",opts:["Gas to solid", "Liquid to solid", "Solid to liquid", "Liquid to gas"],ans:"d"},
+  {q:"Which of the following changes of state is known as sublimation?",opts:["Liquid direct to solid", "Solid direct to vapour", "Liquid direct to vapour", "Solid direct to liquid"],ans:"b"},
+  {q:"Which of the following circumstances most favour the development of radiation fog?",opts:["Moist air over land during clear night with little wind", "Warm moist air at the windward side of a mountain", "Advection of very cold air over much warmer sea", "Maritime tropical air flowing over cold sea"],ans:"a"},
+  {q:"Which of the following cloud types are most likely to produce light to moderate icing when they are not subject to orographic lifting and consist of supercooled cloud droplets?",opts:["Altocumulus and altostratus", "Stratocumulus and cirrostratus", "Stratus and cumulonimbus", "Altostratus and cirrocumulus"],ans:"a"},
+  {q:"Which of the following cloud types can project into the stratosphere?",opts:["Altocumulus", "Cumulonimbus", "Altostratus", "Cirrostratus"],ans:"b"},
+  {q:"Which of the following cloud types is found at high levels?",opts:["Cu", "Ci", "Sc", "As"],ans:"b"},
+  {q:"Which of the following clouds are classified as medium level clouds in temperate regions?",opts:["As, Ac", "Sc, Ns", "Ci, Cc", "Cs, St"],ans:"a"},
+  {q:"Which of the following clouds may extend into more than one level?",opts:["Cirrus", "Altocumulus", "Nimbostratus", "Stratus"],ans:"c"},
+  {q:"Which of the following clouds will form in the more stable air mass?",opts:["Towering cumulus", "Cumulonimbus", "Altocumulus castellanus", "Altocumulus lenticularis"],ans:"d"},
+  {q:"Which of the following combinations of pressure and temperature is correct in the ICAO standard atmosphere?",opts:["700hPa -8.4°C", "300hPa -50.5°C", "500hPa -21.1°C", "200hPa -62.3°C"],ans:"c"},
+  {q:"Which of the following conditions are associated with stable atmospheric conditions? i. Smooth flying ii. Stratiform clouds iii. Cumulus clouds iv. Smog, dew and frost v. Turbulence vi. Inversions. vii. Thunderstorms, rain and showers viii. Good visibility ix. Poor visibility, drizzle and low clouds",opts:["ii, iv, v, vi, and ix", "i, ii, iv, vi, and ix", "i, iii, iv, vi, and viii", "i, ii, iv, vi, and vii"],ans:"b"},
+  {q:"Which of the following conditions are associated with unstable atmospheric conditions? i. Smooth flying ii. Cumulus clouds iii. Stratiform clouds iv. Good visibility v. Smog, dew and frost vi. Turbulence vii. Thunderstorms, rain and showers viii. Inversions ix. Poor visibility, drizzle and low clouds",opts:["ii, iv, vi, and vii", "ii, iv, vi, and ix", "i, iii, iv, vi, and viii", "i, ii, iv, vi, and vii"],ans:"a"},
+  {q:"Which of the following conditions is most likely to clear a radiation fog:",opts:["light winds just after sunrise", "strong winds just after sunrise", "light winds just before sunrise", "calm conditions just after sunrise"],ans:"b"},
+  {q:"Which of the following describes a warm occlusion?",opts:["The coldest air mass is ahead of the original warm front", "The air mass ahead of the front is drier than the air mass behind the front", "The air mass behind the front is more unstable than the air mass ahead of the front", "The warmer air mass is ahead of the original warm front"],ans:"a"},
+  {q:"Which of the following factors have the greatest effect on the formation of the various types of ice on an aircraft?",opts:["Absolute Humidity inside the cloud", "Cloud temperature and droplet size", "Aircraft speed and size of cloud droplets", "Aircraft speed and shape of the airfoil"],ans:"b"},
+  {q:"Which of the following groups of clouds can all be associated with a mountain wave?",opts:["Lenticular, cap, rotor and thunderstorm clouds", "Lenticular, cap, and rotor clouds", "Lenticular, rotor, towering cumulus and banner clouds", "Lenticular, cap, mare tail cirrus and banner clouds"],ans:"b"},
+  {q:"Which of the following hazards may be present during the cumulus (developing) stage of a thunderstorm?",opts:["heavy surface rain", "severe turbulence in the up/down sraft shear zone", "severe airframe icing", "downbursts"],ans:"c"},
+  {q:"Which of the following is a possible consequence of subsidence?",opts:["Wide spread Ns and As clouds and intense precipitation", "Cb clouds and thunderstorms over a large area", "An inversion over a large area with possible haze, mist", "Clear air turbulence at higher altitudes"],ans:"c"},
+  {q:"Which of the following is most likely to lead to the dissipation of radiation fog?",opts:["A marked increase in wind velocity near the ground", "A marked decrease in wind velocity close to the ground", "Ground cooling caused by radiation during the night", "A build up of a high pressure area resulting in adiabatic warming associated with a sinking air mass"],ans:"a"},
+  {q:"Which of the following is most likely to lead to the formation of radiation fog?",opts:["Cold air passing over warm ground", "The passage of fronts", "Dry, warm air passing over warm ground", "Heat loss from the ground on clear nights"],ans:"d"},
+  {q:"Which of the following lapse rates can be classified as a 'steep lapse rate'?",opts:["4°C/1000ft", "2°C/1000ft", "1°C/1000ft", "0.5°C/1000ft"],ans:"a"},
+  {q:"Which of the following phenomena is least likely to lead to the formation of a Cumulonimbus with thunderstorm?",opts:["Ground radiation", "Convection", "Orographic lifting", "Convergence"],ans:"a"},
+  {q:"Which of the following processes is the most important one concerning the heating of the air in the troposphere? The radiation of the sun heats:",opts:["The air in the troposphere only directly if no clouds are present", "The surface of the earth, which heats the air in the troposphere", "Mainly the water vapour that heats the air of the troposphere by conduction", "The main part of the air in the troposphere by absorbtion"],ans:"b"},
+  {q:"Which of the following processes within a layer of air may lead to the building of CU and CB clouds?",opts:["Radiation", "Subsidence", "Frontal lifting within stable layers", "Convection"],ans:"d"},
+  {q:"Which of the following statement is correct for a conditionally unstable atmosphere?",opts:["The DALR is less than ELR and ELR is less than SALR", "The DALR is more than ELR and ELR is less than SALR", "The DALR is more than ELR and ELR is more than SALR", "The SALR is more than ELR and ELR is more than DALR"],ans:"c"},
+  {q:"Which of the following statement regarding adiabatic processes are correct? 1 Expansion leads to cooling. 2 Expansion leads to warming. 3 Compression leads to cooling. 4 Compression leads to warming.",opts:["1 only", "1 and 4", "2 and 3", "4 only"],ans:"b"},
+  {q:"Which of the following statements are correct for a conditional unstable atmosphere?",opts:["The DALR is less than ELR and ELR is less than SALR", "The DALR is more than ELR and ELR is less than SALR", "The DALR is more than ELR and ELR is more than SALR", "The SALR is more than ELR and ELR is more than DALR"],ans:"c"},
+  {q:"Which of the following statements are correct for an absolute stable atmosphere?",opts:["The ELR is less than SALR", "The ELR is less than DALR", "The ELR is more than DALR", "The ELR is more than SALR"],ans:"a"},
+  {q:"Which of the following statements are correct for an absolute unstable atmosphere?",opts:["The ELR is more than SALR", "The ELR is more than DALR", "The ELR is less than SALR", "The ELR is less than DALR"],ans:"b"},
+  {q:"Which of the following statements comparing temperatures at inland and costal locations are correct?",opts:["Coastal locations are cooler during the winter days and colder during nights", "Inland locations are cooler during the summer days and colder during nights", "Coastal locations are warmer during the winter days and warmer during nights", "Inland locations are warmer during the summer days and colder during nights"],ans:"d"},
+  {q:"Which of the following statements concerning the airflow during the summer monsoon is correct?",opts:["Westerly airflow over Western Australia", "Northwesterly airflow over Northern Australia", "Southeasterly airflow over Eastern Australia", "Calm winds over Darwin"],ans:"b"},
+  {q:"Which of the following statements concerning the tropopause is correct?",opts:["The temperature remains constant above and below the tropopause", "The temperature lapse rate changes abruptly at the tropopause", "The temperature of the tropopause at the equator is lower than at the poles", "The temperature of the tropopause at the equator and at the poles is equal"],ans:"c"},
+  {q:"Which of the following statements concerning trade winds is correct?",opts:["They occur only in the lower part of the troposphere and are more pronounced over the oceans than over the continents", "They occur only in the lower part of the troposphere and are more pronounced over the continents than over the oceans", "They reach up to the tropopause and are more pronounced over the oceans than over the continents", "They reach up to the tropopause and are more pronounced over the continents than over the oceans"],ans:"a"},
+  {q:"Which of the following statements describes a microburst?",opts:["An extremely strong wind gust associated with a cold front", "A high speed downburst of air with a generally lower temperature than its surroundings", "A high speed downdraft of air with a higher temperature than its surroundings", "A small low pressure system where the wind circulates at high speed"],ans:"b"},
+  {q:"Which of the following statements is true concerning orographic fog?",opts:["It develops slowly and dissipates rapidly", "It forms suddenly by day but not by night", "It may be formed by day as well as by night", "It is formed when the air is unstable"],ans:"c"},
+  {q:"Which of the following statements is true of the dew point of an air parcel?",opts:["It can be higher than the temperature of the air parcel", "It can be used together with the air pressure to estimate the air parcel's relative humidity", "It can only be equal to, or lower, than the temperature of the air parcel", "It can be used to estimate the air parcel's relative humidity even if the air temperature is unknown"],ans:"c"},
+  {q:"Which of the following statements is true regarding moderate to severe airframe icing?",opts:["It will occur in the anvil part of the cumulonimbus cloud", "It will not occur in clear-sky conditions", "It always occurs in altostratus cloud", "It is unlikely to occur in nimbostratus cloud"],ans:"b"},
+  {q:"Which of the following statements is true with regard to mountain waves?",opts:["Mountain waves are not experienced beyond 100 miles downwind from initiating high ground, regardless of the height of the ground", "Flight with headwind toward high ground is likely to be more hazardous than flight with tailwind toward high ground", "Flight with tailwind toward high ground is likely to be more hazardous than flight with headwind toward high ground", "The absence of cloud over high ground indicates the absence of mountain waves"],ans:"b"},
+  {q:"Which of the following statements is true?",opts:["QNH can be equal to QFE", "QNH is always equal to QFE", "QNH is always lower than QFE", "QNH is always higher than QFE"],ans:"a"},
+  {q:"Which of the following statements regarding air density is correct?",opts:["Moist air is less dense than dry air", "Dry air is lighter than moist air", "Dry air is less dense than moist air", "Moist air is heavier than dry air"],ans:"a"},
+  {q:"Which of the following types of clouds are evidence of unstable air conditions?",opts:["St, Cs", "Sc, Ns", "Ci, Sc", "Cu, Cb"],ans:"d"},
+  {q:"Which of the following weather conditions favour the formation of radiation fog?",opts:["Light wind, extensive cloud, dry air", "Light wind, extensive cloud, moist air", "Light wind, little or no cloud, moist air", "Strong wind, little or no cloud, moist air"],ans:"c"},
+  {q:"Which one of the following cloud types can be characterised by the optical phenomenon called halo?",opts:["Cirrocumulus", "Cirrostratus", "Altostratus", "Altocumulus"],ans:"b"},
+  {q:"Which one of the following statements applies to the tropopause?",opts:["It indicates a strong temperature lapse rate", "It is, by definition, a temperature inversion", "It is, by definition, an isothermal layer", "It separates the troposphere from the stratosphere"],ans:"d"},
+  {q:"Which one of the following statements concerning the formation of aircraft icing is most correct?",opts:["Greatest risk of icing when cloud temperature decreases well below minus 12 degrees C", "A cloud consisting of both supercooled water droplets and ice crystals produces aircraft icing", "Greatest risk of icing conditions is experienced in cirrus clouds", "Probability of icing increases when dry snow starts to fall from Ns cloud"],ans:"b"},
+  {q:"Which one of the following statements regarding the intertropical convergence zone (ITCZ) is correct?",opts:["The ITCZ is always associated with a strong jet stream", "Thunderstorms seldom occur within the area of the ITCZ", "The ITCZ does not change its position during the course of the year", "Frequent and widespread thunderstorms are to be expected within the area of the ITCZ"],ans:"d"},
+  {q:"Which stage in the life of a thunderstorm is associated with updrafts and no down drafts?",opts:["Mature stage", "Cumulus stage", "Dissipating stage", "All of the stages"],ans:"b"},
+  {q:"Which statement concerning the tropopause is correct?",opts:["The layer just above the tropopause is absolutely stable", "The temperature at the tropopause is approximately -80°C over the poles and approximately -40°C over the equator", "In the ICAO standard atmosphere the tropopause lies lower over the poles than over the equator", "Above the tropopause no clear air turbulence occurs"],ans:"a"},
+  {q:"Which statement is correct concerning a mountain ridge where a marked mountain wave has been reported?",opts:["The axis of a rotor is horizontal and perpendicular to the mountains", "Ragged altocumulus lenticularis is an indication for the presence of moderate/severe turbulence at the level of these clouds", "The atmosphere is unstable at the level of the mountain tops", "There are always rotor clouds"],ans:"b"},
+  {q:"Which statement is correct for microbursts?",opts:["Their downdraft is warmer than the surroundings", "They occur in the tropics only", "The diameter of the affected area on the surface does not exceed 4 km", "They only develop below convective clouds with heavy rain"],ans:"c"},
+  {q:"Which statement regarding diurnal variation of atmospheric stability is correct?",opts:["At dawn the surface temperature is maximum, causing a shallow ELR close to the ground and maximum stability in the lowest layers", "At dawn the surface temperature is minimum, causing a shallow ELR close to the ground and maximum instability in the lowest layers", "At 2pm the surface temperature is maximum, causing a steep ELR close to the ground and maximum instability in the lowest layers", "At 2pm the surface temperature is minimum, causing a steep ELR close to the ground and maximum stability in the lowest layers"],ans:"c"},
+  {q:"Which statement regarding the formation of clouds around a mountain is true?",opts:["If there is no precipitation the cloud base on the windward side will be higher than the cloud base on the leeward sides of the mountain", "If there is no precipitation the cloud base on both the windward and leeward sides of the mountain is at the same height", "If precipitation occurs the cloud base on the windward side will be higher than the cloud base on the leeward sides of the mountain", "If precipitation occurs the cloud base on both the windward and leeward sides of the mountain is at the same height"],ans:"b"},
+  {q:"Which statement regarding the formation of clouds in airflow over a mountain is true?",opts:["If there is no precipitation the cloud base on the windward side will be higher than the cloud base on the leeward sides of the mountain", "If there is no precipitation the cloud base on both the windward and leeward sides of the mountain will be at the same height", "If precipitation occurs the cloud base on the windward side will be higher than the cloud base on the leeward sides of the mountain", "If precipitation occurs the cloud base on both the windward and leeward sides of the mountain is at the same height"],ans:"b"},
+  {q:"Which type of airframe ice appears opaque due to air being trapped within the ice?",opts:["Hoar Frost", "Clear Ice", "Rime Ice", "Freezing Rain"],ans:"c"},
+  {q:"Which type of airframe ice has a clear glassy appearance?",opts:["Rime Ice", "Hoar Frost", "Impact Ice", "Clear Ice"],ans:"d"},
+  {q:"Which type of fog is formed when warm moist air moves over a cold surface?",opts:["Radiation Fog", "Advection Fog", "Convection Fog", "Conduction Fog"],ans:"b"},
+  {q:"Which types of clouds are typical evidence of stable air conditions?",opts:["Cb, Cc", "St, As", "Ns, Cu", "Cu, Cb"],ans:"b"},
+  {q:"Which weather phenomena could be expected on the eastern slopes of the Australian alps in winter with strong winds from the west and snowfalls in the ski fields:",opts:["Decrease in temperature, moderate to severe icing", "Continuous precipitation, severe turbulence", "Good visibility, turbulence", "Icing, huge mass of clouds"],ans:"c"},
+  {q:"Which wind systems converge on the ITCZ, when it lies at the equator?",opts:["NW monsoon and SW trade winds", "SW monsoon and NW monsoon", "SW trade winds and NW trade winds", "SE trade winds and NE trade winds"],ans:"d"},
+  {q:"Why do clouds disperse?",opts:["Warming of the air", "Mixing with dry air", "Precipitation", "All the above are true"],ans:"d"},
+  {q:"Why do Fronts Occlude?",opts:["The Cold Front travels faster than the Warm Front", "The Warm Front travels faster than the Cold Front", "The Warm Front is less dense than the Cold Front", "The Cold Front is less dense than the Warm Front"],ans:"a"},
+  {q:"Why does the wind have a tendency to flow parallel to the isobars above the friction level?",opts:["The Coriolis force tends to counterbalance the horizontal pressure gradient", "The Coriolis force acts perpendicular to a line connecting the highs and lows", "The friction of the air with the earth deflects the air perpendicular to the pressure gradient", "The Coriolis force acts along the isobars"],ans:"a"},
+  {q:"Why is the SALR different from the DALR?",opts:["The higher density of saturated air will increase its rate a assent thus increasing the lapse rate.", "Evaporating water vapour into saturated air will absorb latent heat from the air thus increasing the lapse rate.", "The lower density of dry air will result in a slower rising parcel of air and a increased lapse rate.", "Condensing water vapour in saturated air will release latent heat into the air thus lowering the lapse rate."],ans:"d"},
+  {q:"Wind shear is a hazard during the late stage of an approach and should be anticipated when:",opts:["a subsidence inversion is present", "there is a strong wind blowing", "a surface inversion is present", "in the vicinity of a low pressure trough."],ans:"c"},
+  {q:"With all other quantities being constant, the density of the air increases with increasing:",opts:["Relative humidity", "Temperature", "Air pressure", "Stability"],ans:"c"},
+  {q:"With QNH set on the altimeter subscale the altimeter will indicate?",opts:["The pressure altitude of the aircraft", "The approximate altitude above sea level", "The density altitude of the aircraft", "The actual altitude above sea level"],ans:"b"},
+  {q:"With reference to air mass classification, how is a warm air mass classified?",opts:["Arctic", "Polar", "Tropical", "Equatorial"],ans:"c"},
+  {q:"With reference to occluded fronts, what do we call it when cold air displaces warm air and then slides underneath cool air?",opts:["Warm occlusion", "Stationary occlusion", "Cold occlusion", "Fast moving occlusion"],ans:"c"},
+  {q:"With reference to occluded fronts, what do we call it when cool air displaces warm air and then slides up over cold air?",opts:["Cold occlusion", "Warm occlusion", "Stationary occlusion", "Fast moving occlusion"],ans:"b"},
+  {q:"With reference to the following air mass classifications, how is a very cold air mass classified?",opts:["Polar", "Arctic", "Tropical", "Equatorial"],ans:"b"},
+  {q:"With what type of cloud group is heavy precipitation unlikely during the summer months?",opts:["Cb, St", "Sc, As", "As, Ns", "Ns, Cc"],ans:"b"},
+  {q:"With which cloud is hail usually associated?",opts:["Cumulus clouds", "Cumulonimbus clouds", "Altostratus clouds", "Nimbostratus clouds"],ans:"b"},
+  {q:"With which cloud type are low ceilings, continuous rain and reduced visibility most often associated?",opts:["cumulonimbus", "cirrostratus", "stratocumulus", "nimbostratus"],ans:"d"},
+  {q:"With which cloud type are showers usually associated?",opts:["Stratiform clouds", "Altostratus clouds", "Cirrus clouds", "Cumuliform clouds"],ans:"d"},
+  {q:"With which cloud type is continual rain usually associated?",opts:["Stratiform clouds", "Lenticular clouds", "Cumuliform clouds", "Cirrus clouds"],ans:"a"},
+  {q:"With which cloud type is continuous precipitation usually associated?",opts:["Cumulonimbus clouds", "Nimbostratus clouds", "Altostratus clouds", "Stratocumulus clouds"],ans:"b"},
+  {q:"With which cloud type is drizzle usually associated?",opts:["Cumuliform clouds", "Stratiform clouds", "Convective clouds", "Post frontal cumulus clouds"],ans:"b"},
+  {q:"With which cloud type is intermittent precipitation usually associated?",opts:["Altostratus clouds", "Cumuliform and Stratiform clouds", "Altostratus and Cumuliform clouds", "Cirro and Nimbostratus clouds"],ans:"a"},
+  {q:"You are flying through cumulus cloud, about 2000 feet above the freezing level. The OAT is minus 3 deg C. The type of icing you would expect is:",opts:["mainly Rime", "mainly Clear Ice", "Hoar Frost only", "Carburettor ice only"],ans:"b"},
+  {q:"You are on an approach and you descend through vertical windshear where the strong headwind decreases suddenly. You maintain a constant power setting and attitude:",opts:["IAS will decrease", "IAS will increase", "IAS will decrease and then increase", "IAS will increase and then decrease"],ans:"a"}
+];
+
+const LETTERS=['a','b','c','d','e','f','g'];
+const SAVE_KEY='cmet_quiz_v1';
+let questions=[],userAnswers={};
+let wrongSet=new Set(),flagSet=new Set();
+let mode='all';
+const isLAM=false,lamRevealed=false;
+
+function saveState(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({userAnswers,wrongSet:[...wrongSet],flagSet:[...flagSet],mode,ts:Date.now()}));}catch(e){}}
+function loadState(){try{const r=localStorage.getItem(SAVE_KEY);if(!r)return false;const s=JSON.parse(r);userAnswers=s.userAnswers||{};wrongSet=new Set(s.wrongSet||[]);flagSet=new Set(s.flagSet||[]);mode=s.mode||'all';return true;}catch(e){return false;}}
+function clearSave(){try{localStorage.removeItem(SAVE_KEY);}catch(e){}}
+
+function shuffle(arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+function buildQuestions(){
+  if(mode==='shuffle') questions=[...RAW].sort(()=>Math.random()-0.5);
+  else if(mode==='wrong') questions=RAW.filter((_,i)=>wrongSet.has(i));
+  else if(mode==='flagged') questions=RAW.filter((_,i)=>flagSet.has(i));
+  else questions=[...RAW];
+}
+
+function setMode(m){
+  mode=m;
+  document.querySelectorAll('.mode-btn').forEach((b,i)=>b.classList.toggle('active',['all','shuffle','wrong','flagged'][i]===m));
+  document.getElementById('modeLabel').textContent={all:'All Questions',shuffle:'Shuffled',wrong:'Wrong Only',flagged:'🚩 Flagged'}[m];
+  userAnswers={};buildQuestions();renderAll();updateStats();saveState();
+}
+
+function resetQuiz(){
+  wrongSet.clear();flagSet.clear();userAnswers={};mode='all';
+  document.querySelectorAll('.mode-btn').forEach((b,i)=>b.classList.toggle('active',i===0));
+  document.getElementById('modeLabel').textContent='All Questions';
+  document.getElementById('results').style.display='none';
+  buildQuestions();renderAll();updateStats();clearSave();
+}
+
+function jumpTo(val){if(!val)return;document.getElementById('q-'+val)?.scrollIntoView({behavior:'smooth',block:'start'});document.getElementById('jumpSelect').value='';}
+
+function renderAll(){
+  const area=document.getElementById('quizArea');
+  const jump=document.getElementById('jumpSelect');
+  area.innerHTML='';jump.innerHTML='<option value="">— Q# —</option>';
+
+  if(questions.length===0){
+    area.innerHTML=`<div class="empty-state"><div class="icon">${mode==='flagged'?'🚩':'✓'}</div><h3>${mode==='flagged'?'No flagged questions yet':'Nothing here'}</h3><p>${mode==='flagged'?'Tap the 🚩 icon on any question to flag it for review.':'You have not answered any questions incorrectly — well done.'}</p></div>`;
+    return;
+  }
+
+  questions.forEach((q,idx)=>{
+    const rawIdx=RAW.indexOf(q),isFlagged=flagSet.has(rawIdx);
+    jump.innerHTML+=`<option value="${idx}">Q${rawIdx+1}</option>`;
+    const card=document.createElement('div');
+    card.className='card'+(isFlagged?' flagged-card':'');
+    card.id='q-'+idx;
+    card.style.animationDelay='0ms';
+    const optsHTML=q.opts.map((opt,oi)=>{
+      const l=LETTERS[oi];
+      return`<button class="opt" id="opt-${idx}-${l}" onclick="choose(${idx},'${l}')"><span class="opt-letter">${l}</span><span>${opt}</span></button>`;
+    }).join('');
+    card.innerHTML=`<div class="card-header"><span class="q-num">Q${rawIdx+1}</span><span class="q-text">${q.q}</span><button class="flag-btn${isFlagged?' flagged':''}" id="flag-${idx}" onclick="toggleFlag(${idx})" title="${isFlagged?'Unflag':'Flag for review'}">🚩</button></div><div class="options">${optsHTML}</div><div class="feedback" id="fb-${idx}"></div>`;
+    area.appendChild(card);
+    if(userAnswers[idx]!==undefined){
+      applyAnswer(idx,userAnswers[idx],false);
+    }
+  });
+}
+
+function toggleFlag(idx){
+  const rawIdx=RAW.indexOf(questions[idx]);
+  const btn=document.getElementById('flag-'+idx),card=document.getElementById('q-'+idx);
+  if(flagSet.has(rawIdx)){flagSet.delete(rawIdx);btn.classList.remove('flagged');card.classList.remove('flagged-card');btn.title='Flag for review';}
+  else{flagSet.add(rawIdx);btn.classList.add('flagged');card.classList.add('flagged-card');btn.title='Unflag';}
+  updateStats();saveState();
+}
+
+function choose(idx,letter){
+  if(userAnswers[idx]!==undefined)return;
+  userAnswers[idx]=letter;
+  const rawIdx=RAW.indexOf(questions[idx]);
+  if(letter!==questions[idx].ans) wrongSet.add(rawIdx);
+  applyAnswer(idx,letter,true);updateStats();saveState();
+}
+
+function applyAnswer(idx,letter,animate){
+  const q=questions[idx];
+  const correct=letter===q.ans;
+  q.opts.forEach((_,oi)=>{const b=document.getElementById(`opt-${idx}-${LETTERS[oi]}`);if(b)b.disabled=true;});
+  const cb=document.getElementById(`opt-${idx}-${letter}`);if(cb)cb.classList.add(correct?'correct-ans':'wrong-ans');
+  if(!correct){const ci=LETTERS.indexOf(q.ans);const crb=document.getElementById(`opt-${idx}-${LETTERS[ci]}`);if(crb)crb.classList.add('revealed-correct');}
+  const fb=document.getElementById('fb-'+idx);
+  if(fb){
+    const cl=q.ans.toUpperCase();
+    fb.className='feedback '+(correct?'ok':'bad');
+    fb.innerHTML=correct?'✓ Correct!':`✗ Incorrect — correct answer: <strong>${cl}</strong>`;
+    if(animate)requestAnimationFrame(()=>requestAnimationFrame(()=>fb.classList.add('show')));
+    else fb.classList.add('show');
+  }
+}
+
+function popVal(id){const el=document.getElementById(id);if(!el)return;el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');}
+
+function updateStats(){
+  const total=questions.length,answered=Object.keys(userAnswers).length;
+  let correct=0;
+  Object.entries(userAnswers).forEach(([i,letter])=>{if(letter===questions[+i].ans)correct++;});
+  const pct=total?Math.round(answered/total*100):0;
+  const nC=correct;
+  const nW=answered-correct;
+  const nF=flagSet.size,nR=total-answered;
+  if(document.getElementById('statCorrect').textContent!==String(nC))popVal('statCorrect');
+  if(document.getElementById('statWrong').textContent!==String(nW))popVal('statWrong');
+  if(document.getElementById('statFlagged').textContent!==String(nF))popVal('statFlagged');
+  if(document.getElementById('statRemain').textContent!==String(nR))popVal('statRemain');
+  document.getElementById('statCorrect').textContent=nC;
+  document.getElementById('statWrong').textContent=nW;
+  document.getElementById('statFlagged').textContent=nF;
+  document.getElementById('statRemain').textContent=nR;
+  document.getElementById('progressBar').style.width=pct+'%';
+  document.getElementById('progText').textContent=`${answered} / ${total} answered`;
+  document.getElementById('progPct').textContent=pct+'%';
+}
+
+function showResults(){
+  const total=questions.length,answered=Object.keys(userAnswers).length;
+  if(!answered){alert('Answer some questions first!');return;}
+  let correct=0;
+  Object.entries(userAnswers).forEach(([i,letter])=>{if(letter===questions[+i].ans)correct++;});
+  const pct=Math.round(correct/total*100);
+  const el=document.getElementById('results');
+  el.style.display='block';el.style.animation='none';void el.offsetWidth;el.style.animation='';
+  document.getElementById('resTitle').textContent=pct>=70?'🎉 Well Done!':'Keep Studying';
+  document.getElementById('resPct').textContent=pct+'%';
+  document.getElementById('resPct').className='score-big '+(pct>=70?'pass':'fail');
+  document.getElementById('resDetail').textContent=`${correct} correct out of ${answered} answered (${total} total questions)`;
+  el.scrollIntoView({behavior:'smooth'});
+}
+
+function initQuiz(){
+  const restored=loadState();
+  if(restored&&Object.keys(userAnswers).length>0){
+    document.querySelectorAll('.mode-btn').forEach((b,i)=>b.classList.toggle('active',['all','shuffle','wrong','flagged'][i]===mode));
+    document.getElementById('modeLabel').textContent={all:'All Questions',shuffle:'Shuffled',wrong:'Wrong Only',flagged:'🚩 Flagged'}[mode];
+    buildQuestions();renderAll();updateStats();
+  } else {
+    resetQuiz();
+  }
+}
+
+if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',initQuiz);}
+else{initQuiz();}
+
+window.addEventListener('scroll',()=>{
+  document.getElementById('progressWrap').classList.toggle('scrolled',window.scrollY>80);
+},{passive:true});
+</script>
+</body>
+</html>
